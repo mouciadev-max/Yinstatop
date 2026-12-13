@@ -45,7 +45,7 @@ The build output showed the public pages, Creator/Brand dashboards, authenticati
 - Branch: `main`
 - Local base commit before this deployment preparation: `13a0291fb96d96e962368afede595e6380c1ac11`
 - Remote `main` was previously confirmed at the same base commit.
-- Deployment-preparation source commit: `21ffae24d66f51c2f5b357a28de1f1da6d32ddfe` (`feat: prepare Yinstatop for independent user beta deployment`). It is local and has not yet been pushed.
+- Deployment-preparation source commit: `21ffae24d66f51c2f5b357a28de1f1da6d32ddfe` (`feat: prepare Yinstatop for independent user beta deployment`); pushed to `origin/main` together with the status-report update.
 - Vercel project: not created or linked; CLI is unavailable and no Vercel authentication is present.
 - Deployed hostname and commit: none.
 
