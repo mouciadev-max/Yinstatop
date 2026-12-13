@@ -32,6 +32,8 @@ No Vercel deployment was created. The Vercel CLI is not installed or authenticat
 | `npx prisma generate` | Passed with Prisma 7.10.1. |
 | Isolated `next build` | Passed with Next.js 14.2.35. Build output was created in `.next-vercel-check` and then removed. It performed read-only staging page-data queries; no migrations or application writes were run. |
 | `npm run instagram:check` | Passed; variables and Unified Login configuration validated without displaying values. Scheduled sync secret remains unset. |
+| Dependency audit | The workspace `npm audit` check reported zero advisories. |
+| Secret scan | No real secret values were found in the publish candidate; one match was limited to synthetic test fixtures. |
 | Callback reachability check | Not run against the old public tunnel because its previously verified monthly bandwidth limit blocks public access. Hosted callback checks require a Vercel deployment URL. |
 | Browser screenshots | None captured; no Vercel URL is available yet. |
 
@@ -42,7 +44,8 @@ The build output showed the public pages, Creator/Brand dashboards, authenticati
 - Repository: `https://github.com/mouciadev-max/Yinstatop`
 - Branch: `main`
 - Local base commit before this deployment preparation: `13a0291fb96d96e962368afede595e6380c1ac11`
-- Remote `main` was previously confirmed at the same base commit. The deployment-preparation changes have not yet been committed or pushed.
+- Remote `main` was previously confirmed at the same base commit.
+- Deployment-preparation source commit: `21ffae24d66f51c2f5b357a28de1f1da6d32ddfe` (`feat: prepare Yinstatop for independent user beta deployment`). It is local and has not yet been pushed.
 - Vercel project: not created or linked; CLI is unavailable and no Vercel authentication is present.
 - Deployed hostname and commit: none.
 
