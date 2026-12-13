@@ -3,23 +3,48 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "postinstall": "prisma generate",
+    "dev": "node scripts/dev-staging.mjs",
+    "dev:staging": "node scripts/dev-staging.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "tunnel": "node scripts/tunnel.mjs",
+    "instagram:check": "node scripts/instagram-check.mjs",
+    "instagram:callback-check": "node scripts/instagram-callback-check.mjs",
+    "lint": "eslint",
+    "test:instagram": "node --experimental-strip-types --experimental-loader ./tests/typescript-extension-loader.mjs tests/unit/instagram.test.mjs",
+    "test:auth": "node --experimental-strip-types --experimental-loader ./tests/typescript-extension-loader.mjs tests/unit/email-otp.test.mjs",
+    "test:public-homepage": "node --experimental-strip-types --experimental-loader ./tests/typescript-extension-loader.mjs tests/unit/public-homepage.test.mjs",
+    "e2e:check-db": "node scripts/e2e.mjs check",
+    "e2e:reset-db": "node scripts/e2e.mjs reset",
+    "e2e:seed": "node scripts/e2e.mjs seed",
+    "e2e:test": "node scripts/e2e.mjs test"
   },
   "dependencies": {
-    "next": "16.4.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.9",
+    "framer-motion": "^14.9.0",
+    "gsap": "^3.15.1",
+    "jose": "^5.9.6",
+    "lucide-react": "^1.72.0",
+    "next": "^14.2.35",
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.11.10",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.1",
+    "prisma": "7.10.1",
+    "puppeteer-core": "^25.16.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

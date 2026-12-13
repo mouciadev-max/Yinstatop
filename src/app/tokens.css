@@ -1,0 +1,97 @@
+/* Shared Ultraviolet tokens. Quiet surfaces, readable ink, one confident accent. */
+:root {
+  --background: #f7f7fb;
+  --foreground: #191724;
+  --color-error: #b42318;
+  --color-success: #16803c;
+  --color-paper: #ffffff;
+  --color-paper-2: #f6f5f9;
+  --color-paper-3: #efedf4;
+  --color-ink: #191724;
+  --color-ink-2: #454252;
+  --color-muted: #777485;
+  --color-rule: #e8e6ee;
+  --color-rule-2: #d8d4e2;
+  --color-accent: #7048db;
+  --color-accent-deep: #5834bb;
+  --color-accent-soft: #f0ecfb;
+  --color-accent-ink: #ffffff;
+  --color-focus: #7545ed;
+  --font-display: var(--font-inter), Arial, sans-serif;
+  --font-body: var(--font-inter), Arial, sans-serif;
+  --radius-card: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(23 20 33 / 4%), 0 12px 32px -24px rgb(34 26 58 / 16%);
+  --tracking-display: -0.045em;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+
+  --motion-duration-instant: 100ms;
+  --motion-duration-hover: 160ms;
+  --motion-duration-short: 220ms;
+  --motion-duration-page: 380ms;
+  --motion-duration-long: 420ms;
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-stagger: 60ms;
+
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+}
+
+@theme inline {
+  --font-display: var(--font-inter), Arial, sans-serif;
+  --font-body: var(--font-inter), Arial, sans-serif;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(23 20 33 / 6%);
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --gutter: 24px;
+    --gap-columns: 24px;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 16px;
+    --gap-columns: 16px;
+  }
+}

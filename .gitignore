@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-*/
 /out/
 
 # production
@@ -32,6 +33,46 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.staging.example
+# Local E2E database credentials and test-only authentication secret
+.env.e2e.local
+.ui-test-fixture.json
+
+# Temporary/debug scripts - do not commit
+.dbcheck.js
+.tmp-capture-creator-pages.mjs
+.tmp-local-analytics-browser.mjs
+.test.txt
+
+# AI agent workspaces
+.agents/
+
+# Local analysis/temp scripts
+.staging-browser-monitor.mjs
+/.hallmark/
+/dbcheck.js
+/test.txt
+*.bak
+/src/app/dashboard/brand/campaigns/odd/output/even.exe
+/design.md
+/skills-lock.json
+/scripts/capture-screenshots.mjs
+/scripts/check-db.js
+/scripts/create-test-user.js
+/scripts/fix-eslint.js
+/scripts/fix-imports.js
+/scripts/gen-*.js
+/scripts/gen.js
+/scripts/test.js
+/scripts/ui-test-fixture.mjs
+
+# Private local verification artifacts and historical reports contain staging
+# account details, branch identifiers, and screenshots. Keep them out of the
+# public GitHub repository; only the deployment report is allowlisted below.
+/docs/*
+!/docs/
+!/docs/independent-user-beta-deployment-report.md
 
 # vercel
 .vercel

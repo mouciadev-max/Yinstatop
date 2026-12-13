@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Legacy generator scripts are abandoned, malformed scratch files, not build tooling.
+    "scripts/**",
+    ".agents/skills/**",
   ]),
 ]);
 

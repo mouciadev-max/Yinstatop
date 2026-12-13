@@ -1,0 +1,3 @@
+/* Compatibility import for dashboard-local styles. Shared tokens live in
+   src/app/tokens.css and are loaded once by the root stylesheet. */
+@import "../../tokens.css";
