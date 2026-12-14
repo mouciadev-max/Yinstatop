@@ -124,8 +124,9 @@ try {
   const campaign = await upsertCampaign(brand.id);
   console.log(`Seeded isolated E2E fixtures in ${identity.databaseName}: 1 Brand, 1 Creator, 2 metric snapshots, 1 published campaign.`);
   console.log(`Fixture campaign ID: ${campaign.id}; Creator ID: ${creator.id}.`);
-} catch {
-  throw new Error("E2E seed failed. No credentials or database connection details were logged.");
+} catch (error) {
+  const code = typeof error?.code === "string" && /^[A-Z0-9_]+$/.test(error.code) ? error.code : "unknown error";
+  throw new Error(`E2E seed failed (${code}). No credentials or database connection details were logged.`);
 } finally {
   await prisma.$disconnect();
   await pool.end();

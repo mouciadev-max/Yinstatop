@@ -82,6 +82,47 @@
     line-height: 1.2;
     text-transform: uppercase;
   }
+
+  .auth-shell {
+    background: var(--background);
+    color: var(--color-ink);
+  }
+
+  .auth-shell h1 {
+    color: var(--color-ink) !important;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+  }
+
+  .auth-shell input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px;
+    border-color: var(--color-rule);
+    border-radius: 9px;
+    background: #fff;
+  }
+
+  .auth-shell input:focus {
+    border-color: var(--color-accent) !important;
+    box-shadow: 0 0 0 3px rgb(103 65 200 / 12%) !important;
+  }
+
+  .auth-shell button[type="submit"] {
+    border-radius: 9px;
+    background: var(--color-accent) !important;
+    box-shadow: none !important;
+  }
+
+  .auth-shell button[type="submit"]:hover:not(:disabled) {
+    background: var(--color-accent-deep) !important;
+  }
+
+  .marketing-section {
+    position: relative;
+  }
+
+  .public-nav {
+    box-shadow: 0 1px 0 rgb(32 33 42 / 2%);
+  }
 }
 
 ::selection {

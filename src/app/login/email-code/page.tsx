@@ -3,6 +3,29 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 
+async function postEmailCode(path: "/api/auth/email-code/request" | "/api/auth/email-code/verify", body: Record<string, string>) {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Could not reach Yinstatop. Check your connection, then try again.");
+  }
+
+  if (response.status === 401) {
+    throw new Error("Access to this site has expired. Reload the page and try again.");
+  }
+  const result = await response.json().catch(() => null);
+  if (!result || response.status >= 500) {
+    throw new Error("Email code sign-in is temporarily unavailable. Try again or sign in with your password.");
+  }
+  if (!response.ok) throw new Error(result.error || "Could not complete email code sign-in. Please try again.");
+  return result;
+}
+
 export default function EmailCodeLoginPage() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -18,9 +41,7 @@ export default function EmailCodeLoginPage() {
   async function sendCode() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/auth/email-code/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Request failed.");
+      const result = await postEmailCode("/api/auth/email-code/request", { email });
       setSent(true); setCooldown(60); setMessage(result.message || "If this address has an eligible account, a sign-in code will be sent.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Please try again."); }
     finally { setBusy(false); }
@@ -29,12 +50,7 @@ export default function EmailCodeLoginPage() {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       if (!sent) { await sendCode(); return; }
-      const response = await fetch("/api/auth/email-code/verify", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Request failed.");
+      const result = await postEmailCode("/api/auth/email-code/verify", { email, code });
       if (sent && result.success) { window.location.assign(result.redirectUrl); return; }
       setMessage(result.message || "If this address has an eligible account, a sign-in code will be sent.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Please try again."); }

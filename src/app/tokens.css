@@ -1,28 +1,29 @@
-/* Shared Ultraviolet tokens. Quiet surfaces, readable ink, one confident accent. */
+/* Yinstatop workspace system: quiet neutral surfaces, legible data, restrained violet. */
 :root {
-  --background: #f7f7fb;
-  --foreground: #191724;
+  color-scheme: light;
+  --background: #f5f6f8;
+  --foreground: #20212a;
   --color-error: #b42318;
   --color-success: #16803c;
   --color-paper: #ffffff;
-  --color-paper-2: #f6f5f9;
-  --color-paper-3: #efedf4;
-  --color-ink: #191724;
-  --color-ink-2: #454252;
-  --color-muted: #777485;
-  --color-rule: #e8e6ee;
-  --color-rule-2: #d8d4e2;
-  --color-accent: #7048db;
-  --color-accent-deep: #5834bb;
-  --color-accent-soft: #f0ecfb;
+  --color-paper-2: #f5f6f8;
+  --color-paper-3: #eceef2;
+  --color-ink: #20212a;
+  --color-ink-2: #4b4d59;
+  --color-muted: #646875;
+  --color-rule: #e4e6eb;
+  --color-rule-2: #d3d6df;
+  --color-accent: #6741c8;
+  --color-accent-deep: #5132a5;
+  --color-accent-soft: #f0edfa;
   --color-accent-ink: #ffffff;
-  --color-focus: #7545ed;
+  --color-focus: #6741c8;
   --font-display: var(--font-inter), Arial, sans-serif;
   --font-body: var(--font-inter), Arial, sans-serif;
-  --radius-card: 18px;
+  --radius-card: 14px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(23 20 33 / 4%), 0 12px 32px -24px rgb(34 26 58 / 16%);
-  --tracking-display: -0.045em;
+  --shadow-card: 0 1px 2px rgb(23 25 35 / 4%), 0 8px 24px -22px rgb(23 25 35 / 14%);
+  --tracking-display: -0.035em;
 
   --space-3xs: 2px;
   --space-2xs: 4px;
@@ -57,8 +58,8 @@
   --motion-stagger: 60ms;
 
   --container: 1440px;
-  --gutter: 64px;
-  --gap-columns: 32px;
+  --gutter: 48px;
+  --gap-columns: 24px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;

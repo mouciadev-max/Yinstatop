@@ -94,7 +94,7 @@ export default function Sidebar({ user }: SidebarProps) {
               height={64}
               unoptimized
               priority
-              className="h-auto max-h-12 w-auto max-w-full object-contain mix-blend-multiply"
+              className="h-auto max-h-10 w-auto max-w-full object-contain"
             />
           </Link>
         </div>
@@ -113,7 +113,7 @@ export default function Sidebar({ user }: SidebarProps) {
                 aria-current={active ? "page" : undefined}
                 className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 ${
                   active
-                    ? "bg-[var(--color-accent-soft)] text-[var(--color-accent-deep)] font-semibold ring-1 ring-inset ring-[var(--color-accent)]/10"
+                    ? "bg-[var(--color-accent-soft)] text-[var(--color-ink)] font-semibold"
                     : "text-[var(--color-muted)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-ink)]"
                 }`}
               >

@@ -263,25 +263,14 @@ function SignupForm() {
 
 export default function SignupPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--background)] px-4 py-8 sm:px-6">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-[#e9e2fb] blur-[110px]" />
-      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-[var(--color-rule)] bg-white shadow-[0_24px_80px_-42px_rgba(40,28,76,.25)] lg:min-h-[720px] lg:grid-cols-[.9fr_1fr]">
-        <aside className="relative hidden overflow-hidden bg-[#f3effb] p-10 lg:flex lg:flex-col lg:justify-between lg:p-12">
-          <div aria-hidden="true" className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-[#e7defb] blur-3xl" />
+    <main className="auth-shell relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
+      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-2xl border border-[var(--color-rule)] bg-white shadow-[0_16px_48px_-38px_rgba(32,33,42,.3)] lg:min-h-[720px] lg:grid-cols-[.9fr_1fr]">
+        <aside className="relative hidden border-r border-[var(--color-rule)] bg-[#f4f3f8] p-10 lg:flex lg:flex-col lg:justify-between lg:p-12">
           <div className="relative">
             <p className="eyebrow">A workspace for both sides</p>
-            <h2 className="mt-6 max-w-sm text-4xl font-semibold leading-[1.08] tracking-[-0.055em] text-[var(--color-ink)]">Find the people and opportunities that fit.</h2>
-            <p className="mt-5 max-w-sm text-base leading-7 text-[var(--color-muted)]">Create your account to explore creator profiles, campaign opportunities, and direct collaboration tools.</p>
-            <div className="mt-10 space-y-3">
-              {["Set up your Creator or Brand workspace", "Explore with clear profile details", "Keep collaborations organized"].map((item, index) => (
-                <div key={item} className="flex items-center gap-3 rounded-xl border border-white/80 bg-white/70 p-3 text-sm font-medium text-[var(--color-ink-2)]">
-                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-accent-soft)] text-xs font-semibold text-[var(--color-accent)]">0{index + 1}</span>
-                  {item}
-                </div>
-              ))}
-            </div>
+            <h2 className="mt-6 max-w-sm text-4xl font-semibold leading-[1.08] tracking-[-0.055em] text-[var(--color-ink)]">Start your workspace.</h2>
+            <p className="mt-5 max-w-sm text-base leading-7 text-[var(--color-muted)]">Join as a creator to apply for campaigns, or as a brand to find creators and publish briefs.</p>
           </div>
-          <p className="relative text-xs text-[var(--color-muted)]">Your account stays yours. Connect authorized social accounts when you are ready.</p>
         </aside>
         <div className="flex items-center justify-center p-5 sm:p-8 lg:p-10">
           <Suspense fallback={<div className="h-[680px] w-full max-w-md animate-pulse rounded-2xl bg-[var(--color-paper-2)]" />}>

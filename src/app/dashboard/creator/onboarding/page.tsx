@@ -3,6 +3,7 @@ import CreatorInstagramOnboarding from "@/components/dashboard/CreatorInstagramO
 
 export const metadata: Metadata = { title: "Optional Instagram setup — Creator Dashboard — Yinstatop" };
 
-export default function CreatorOnboardingPage({ searchParams }: { searchParams?: { next?: string } }) {
-  return <CreatorInstagramOnboarding nextPath={searchParams?.next ?? null} />;
+export default async function CreatorOnboardingPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const { next } = await searchParams;
+  return <CreatorInstagramOnboarding nextPath={typeof next === "string" ? next : null} />;
 }

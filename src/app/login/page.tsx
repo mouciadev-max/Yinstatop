@@ -122,7 +122,7 @@ function LoginForm() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Enter your password"
             className="mt-1.5 w-full rounded-xl border border-purple-100 px-4 py-2.5 text-sm text-[#171326] outline-none placeholder:text-[#A89EB8] focus:border-[#7545ED] focus:ring-2 focus:ring-purple-100"
           />
         </div>
@@ -155,25 +155,14 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--background)] px-4 py-8 sm:px-6">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-[34rem] w-[34rem] rounded-full bg-[#e9e2fb] blur-[110px]" />
-      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-[var(--color-rule)] bg-white shadow-[0_24px_80px_-42px_rgba(40,28,76,.25)] lg:min-h-[680px] lg:grid-cols-[.9fr_1fr]">
-        <aside className="relative hidden overflow-hidden bg-[#f3effb] p-10 lg:flex lg:flex-col lg:justify-between lg:p-12">
-          <div aria-hidden="true" className="absolute -bottom-32 -right-24 h-80 w-80 rounded-full bg-[#e7defb] blur-3xl" />
+    <main className="auth-shell relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
+      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-2xl border border-[var(--color-rule)] bg-white shadow-[0_16px_48px_-38px_rgba(32,33,42,.3)] lg:min-h-[680px] lg:grid-cols-[.9fr_1fr]">
+        <aside className="relative hidden border-r border-[var(--color-rule)] bg-[#f4f3f8] p-10 lg:flex lg:flex-col lg:justify-between lg:p-12">
           <div className="relative">
             <p className="eyebrow">Yinstatop workspace</p>
-            <h2 className="mt-6 max-w-sm text-4xl font-semibold leading-[1.08] tracking-[-0.055em] text-[var(--color-ink)]">Good partnerships start with a clearer picture.</h2>
-            <p className="mt-5 max-w-sm text-base leading-7 text-[var(--color-muted)]">Find campaigns, review creator profiles, and keep collaboration details together in one place.</p>
-            <div className="mt-10 space-y-3">
-              {["Discover creators by niche", "Review available performance signals", "Manage campaign conversations"].map((item, index) => (
-                <div key={item} className="flex items-center gap-3 rounded-xl border border-white/80 bg-white/70 p-3 text-sm font-medium text-[var(--color-ink-2)]">
-                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-accent-soft)] text-xs font-semibold text-[var(--color-accent)]">0{index + 1}</span>
-                  {item}
-                </div>
-              ))}
-            </div>
+            <h2 className="mt-6 max-w-sm text-4xl font-semibold leading-[1.08] tracking-[-0.055em] text-[var(--color-ink)]">Pick up where you left off.</h2>
+            <p className="mt-5 max-w-sm text-base leading-7 text-[var(--color-muted)]">Manage your campaigns, applications, and conversations from your workspace.</p>
           </div>
-          <p className="relative text-xs text-[var(--color-muted)]">A workspace for creators and the brands they work with.</p>
         </aside>
         <div className="flex items-center justify-center p-5 sm:p-8 lg:p-10">
           <Suspense fallback={<div className="h-[420px] w-full max-w-md animate-pulse rounded-2xl bg-[var(--color-paper-2)]" />}>

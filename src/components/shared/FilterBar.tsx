@@ -14,7 +14,7 @@ export default function FilterBar({
   className = "",
 }: FilterBarProps) {
   return (
-    <section className={`rounded-card border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 shadow-sm sm:p-5 ${className}`} aria-label="Search and filters">
+    <section className={`rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper)] p-4 sm:p-5 ${className}`} aria-label="Search and filters">
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {children}
       </div>

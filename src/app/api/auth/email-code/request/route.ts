@@ -5,6 +5,7 @@ import { hasSameOrigin } from "@/lib/auth/csrf";
 import { normalizeEmail, isValidEmail } from "@/lib/auth/validation";
 import { sendEmailLoginCode } from "@/lib/auth/email";
 import { consumeOtpRateLimit, requestIp } from "@/lib/auth/email-otp";
+import { logAuthActionFailure } from "@/lib/auth/diagnostics";
 import { EMAIL_OTP_RESEND_COOLDOWN_MS, EMAIL_OTP_TTL_MS, generateEmailOtp, isEmailOtpResendReady, makeEmailOtpMac } from "@/lib/auth/email-otp-crypto";
 
 export const runtime = "nodejs";
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
   const email = normalizeEmail(typeof body?.email === "string" ? body.email : "");
   if (!isValidEmail(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   const response = NextResponse.json(generic);
+  let phase = "rate_limit";
   try {
     const [emailAllowed, ipAllowed] = await Promise.all([
       consumeOtpRateLimit("request-email", email, 5),
@@ -24,6 +26,7 @@ export async function POST(request: NextRequest) {
     if (!emailAllowed || !ipAllowed) return response;
     const code = generateEmailOtp();
     const id = randomUUID();
+    phase = "challenge_creation";
     const created = await prisma.$transaction(async (tx) => {
       const now = new Date();
       await tx.emailOtpChallenge.deleteMany({ where: { expiresAt: { lt: new Date(now.getTime() - 24 * 60 * 60_000) } } });
@@ -40,9 +43,10 @@ export async function POST(request: NextRequest) {
       return true;
     }, { isolationLevel: "Serializable" });
     if (!created) return response;
+    phase = "delivery";
     await sendEmailLoginCode(email, code);
-  } catch {
-    // Keep the response and logs independent of account existence and do not log the code.
+  } catch (error) {
+    logAuthActionFailure("email_code_request", phase, error);
   }
   return response;
 }

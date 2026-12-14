@@ -90,8 +90,8 @@ export default async function BrandCreatorProfilePage({
   };
 
   return (
-    <div className="px-6 py-8 lg:px-8">
-      <div className="flex flex-col lg:flex-row lg:items-start gap-6 mb-8">
+    <div className="creator-profile-editorial px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="creator-profile-hero flex flex-col lg:flex-row lg:items-start gap-6 mb-8">
         <div className="flex-shrink-0">
           {profile.avatarUrl ? (
             <SafeAvatar
@@ -99,10 +99,10 @@ export default async function BrandCreatorProfilePage({
               alt={`${profile.displayName ?? profile.user.name} profile`}
               width={120}
               height={120}
-              className="h-30 w-30 rounded-full object-cover border-4 border-white shadow-sm ring-2 ring-purple-100"
+              className="h-30 w-30 rounded-full object-cover border border-[var(--color-rule)]"
             />
           ) : (
-            <div className="h-30 w-30 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-3xl font-bold text-white border-4 border-white shadow-sm ring-2 ring-purple-100">
+            <div className="h-30 w-30 rounded-full bg-[var(--color-accent-soft)] flex items-center justify-center text-3xl font-semibold text-[var(--color-accent)] border border-[var(--color-rule)]">
               {profile.displayName?.charAt(0) || profile.user.name.charAt(0).toUpperCase()}
             </div>
           )}

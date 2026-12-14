@@ -72,13 +72,75 @@
 
 .dashboard-main {
   min-height: calc(100vh - 72px);
-  background:
-    radial-gradient(ellipse at 86% 0%, rgb(112 72 219 / 5%), transparent 30rem),
-    var(--background);
+  background: var(--background);
 }
 
 .dashboard-main h1 {
   letter-spacing: var(--tracking-display);
+  font-weight: 650;
+}
+
+.dashboard-main h2 { letter-spacing: -0.025em; }
+
+.creator-profile-hero {
+  border-bottom: 1px solid var(--color-rule);
+  padding-bottom: 1.5rem;
+}
+
+.creator-profile-hero h1 {
+  font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+  font-weight: 600;
+}
+
+.dashboard-root aside[aria-label$="dashboard navigation"] {
+  background: #fff;
+  border-color: #e7e8ed;
+  backdrop-filter: none;
+}
+
+.dashboard-root aside[aria-label$="dashboard navigation"] nav a { min-height: 40px; border-radius: 8px; }
+
+.dashboard-root aside[aria-label$="dashboard navigation"] nav a[aria-current="page"] {
+  box-shadow: inset 2px 0 0 var(--color-accent);
+  background: #f5f3fb;
+  color: var(--color-ink);
+}
+
+.dashboard-root aside[aria-label$="dashboard navigation"] nav a[aria-current="page"] svg { color: var(--color-accent); }
+
+.dashboard-root > div > header { background: #fff; backdrop-filter: none; }
+
+.dashboard-main [class*="rounded-2xl"][class*="border"] { border-radius: 12px; }
+.dashboard-main [class*="rounded-3xl"][class*="border"] { border-radius: 14px; }
+.dashboard-main [class*="bg-gradient-to"] { background-image: none; }
+
+@media (max-width: 640px) {
+  .dashboard-main { min-height: calc(100vh - 64px); }
+  .dashboard-main table { font-size: 0.8rem; }
+}
+
+.dashboard-main table thead {
+  background: #f7f8fa;
+}
+
+.dashboard-main table th {
+  color: #737784;
+  font-size: 0.7rem;
+  letter-spacing: 0.055em;
+  font-weight: 650;
+}
+
+.dashboard-main table tbody tr {
+  border-color: #e9eaee;
+}
+
+.dashboard-main [class*="shadow-"] {
+  --tw-shadow: 0 1px 2px rgb(23 25 35 / 4%);
+  box-shadow: var(--tw-shadow);
+}
+
+.dashboard-main [class*="backdrop-blur"] {
+  backdrop-filter: none;
 }
 
 .dashboard-main input:not([type="checkbox"]):not([type="radio"]),

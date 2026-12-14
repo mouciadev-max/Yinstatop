@@ -414,7 +414,7 @@ test("explicit local-only staging preserves canonical HTTPS origin while allowin
   assert.equal(shouldUseSecureCookies({ ...env, NODE_ENV: "production" }), true);
 });
 
-test("local-only CSRF allowance requires an exact loopback request origin", () => {
+test("local-only staging accepts loopback aliases on the same port", () => {
   const previous = process.env.YINSTATOP_LOCAL_ONLY;
   const previousMode = process.env.YINSTATOP_STAGING_MODE;
   const previousNodeEnv = process.env.NODE_ENV;
@@ -424,6 +424,10 @@ test("local-only CSRF allowance requires an exact loopback request origin", () =
   try {
     const request = (url, origin) => ({ url, headers: { get: (name) => name === "origin" ? origin : null } });
     assert.equal(hasSameOrigin(request("http://127.0.0.1:3000/api/write", "http://127.0.0.1:3000")), true);
+    assert.equal(hasSameOrigin(request("http://localhost:3031/api/write", "http://127.0.0.1:3031")), true);
+    assert.equal(hasSameOrigin(request("http://localhost:3031/api/write", "http://127.0.0.1:3000")), false);
+    assert.equal(hasSameOrigin(request("http://localhost:3031/api/write", "http://127.0.0.1:3031/path")), false);
+    assert.equal(hasSameOrigin(request("http://localhost:3031/api/write", "https://127.0.0.1:3031")), false);
     assert.equal(hasSameOrigin(request("http://127.0.0.1:3000/api/write", "https://attacker.example")), false);
     assert.equal(hasSameOrigin(request("http://192.168.1.4:3000/api/write", "http://192.168.1.4:3000")), false);
   } finally {

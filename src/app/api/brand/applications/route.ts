@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
       where.status = status;
     }
 
-    const [total, applications] = await prisma.$transaction([
+    const [total, applications] = await Promise.all([
       prisma.campaignApplication.count({ where }),
       prisma.campaignApplication.findMany({
         where,

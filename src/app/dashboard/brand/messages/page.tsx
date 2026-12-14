@@ -42,7 +42,12 @@ export default function MessagesPage() {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const history = historyRef.current;
+    if (history) history.scrollTop = history.scrollHeight;
+  }, [messages]);
 
   const fetchConversations = useCallback(async () => {
     try {
@@ -134,7 +139,6 @@ export default function MessagesPage() {
         return [updated, ...previous.filter((conversation) => conversation.id !== existing?.id)];
       });
       setNewMessage("");
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to send message.");
     }
@@ -154,7 +158,7 @@ export default function MessagesPage() {
       <PageHeader eyebrow="Brand workspace" title="Messages" subtitle="Communicate with creators about collaborations and campaigns." action={<Link href="/dashboard/brand/discover-creators" className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--color-rule)] px-4 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-paper-2)]"><ArrowRight className="h-4 w-4" />Browse Creators</Link>} />
 
       <div className="flex flex-col lg:flex-row gap-6">
-        <div className="flex-1 lg:w-1/3">
+        <div className="min-w-0 flex-1 lg:w-1/3">
           <div className="rounded-card border border-[var(--color-rule)] bg-[var(--color-paper)] shadow-sm overflow-hidden flex flex-col h-[min(70vh,760px)] min-h-[420px]">
             <div className="p-4 border-b border-[var(--color-rule)]">
               <div className="relative">
@@ -218,7 +222,7 @@ export default function MessagesPage() {
           </div>
         </div>
 
-        <div className="flex-1 lg:w-2/3">
+        <div className="min-w-0 flex-1 lg:w-2/3">
           {activeConversation ? (
             <div className="rounded-card border border-[var(--color-rule)] bg-[var(--color-paper)] shadow-sm overflow-hidden flex flex-col h-[calc(100vh-120px)]">
               <div className="p-4 border-b border-[var(--color-rule)] flex items-center justify-between">
@@ -238,7 +242,7 @@ export default function MessagesPage() {
                   className="text-xs font-display font-semibold text-[var(--color-accent)] hover:underline"
                 >View Profile</Link>}
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div ref={historyRef} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4" role="log" aria-label="Message history">
                 {messages.length === 0 ? (
                   <div className="text-center py-10">
                     <p className="text-sm text-[var(--color-muted)]">No messages yet</p>
@@ -254,7 +258,7 @@ export default function MessagesPage() {
                         }`}
                       >
                         <div
-                          className={`max-w-[80%] p-3 text-sm ${
+                          className={`min-w-0 max-w-[80%] whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere] ${
                             msg.senderRole === "BRAND"
                               ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] rounded-tr-none"
                               : "bg-[var(--color-paper-2)] text-[var(--color-ink)] rounded-tl-none"
@@ -268,7 +272,6 @@ export default function MessagesPage() {
                         </div>
                       </div>
                     ))}
-                    <div ref={messagesEndRef} />
                   </div>
                 )}
               </div>
@@ -279,7 +282,7 @@ export default function MessagesPage() {
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Type a message..."
-                    className="flex-1 h-10 pl-4 pr-4 rounded-pill border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm text-[var(--color-ink)] outline-none focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] transition-colors disabled:opacity-50"
+                    className="min-w-0 flex-1 h-10 pl-4 pr-4 rounded-pill border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm text-[var(--color-ink)] outline-none focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] transition-colors disabled:opacity-50"
                     disabled={!activeConversation}
                   />
                   <button

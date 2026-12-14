@@ -79,7 +79,6 @@ export function AnimatedSection({
     <motion.div
       initial={false}
       whileInView={reduceMotion ? undefined : "visible"}
-      animate={reduceMotion ? "visible" : undefined}
       viewport={{ once: true, margin: "-48px 0px" }}
       variants={variants}
       transition={{ duration: reduceMotion ? 0 : MOTION.duration.long, ease: [...MOTION.ease] }}

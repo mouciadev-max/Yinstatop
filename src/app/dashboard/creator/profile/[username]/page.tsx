@@ -140,8 +140,8 @@ export default function CreatorProfilePage() {
   ].filter((s): s is { label: string; url: string; icon: string } => Boolean(s.url));
 
   return (
-    <div className="px-6 py-8 lg:px-8">
-      <div className="flex flex-col lg:flex-row lg:items-start gap-6 mb-8">
+    <div className="creator-profile-editorial px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="creator-profile-hero flex flex-col lg:flex-row lg:items-start gap-6 mb-8">
         <div className="flex-shrink-0">
           {profile.avatarUrl ? (
             <SafeAvatar
@@ -149,10 +149,10 @@ export default function CreatorProfilePage() {
               alt={`${profile.displayName ?? profile.name} profile`}
               width={120}
               height={120}
-              className="h-30 w-30 rounded-full object-cover border-4 border-white shadow-sm ring-2 ring-[var(--color-accent)]"
+              className="h-30 w-30 rounded-full object-cover border border-[var(--color-rule)]"
             />
           ) : (
-            <div className="h-30 w-30 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-3xl font-bold text-[var(--color-accent-ink)] border-4 border-white shadow-sm ring-2 ring-[var(--color-accent)]">
+            <div className="h-30 w-30 rounded-full bg-[var(--color-accent-soft)] flex items-center justify-center text-3xl font-semibold text-[var(--color-accent)] border border-[var(--color-rule)]">
               {initials}
             </div>
           )}

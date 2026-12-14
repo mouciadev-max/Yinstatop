@@ -58,5 +58,7 @@ export async function sendEmailLoginCode(email: string, code: string) {
     signal: AbortSignal.timeout(12_000),
     cache: "no-store",
   });
-  if (!response.ok) throw new Error("Email login delivery failed");
+  if (!response.ok) {
+    throw Object.assign(new Error("Email login delivery failed"), { code: `RESEND_HTTP_${response.status}` });
+  }
 }

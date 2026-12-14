@@ -301,6 +301,7 @@ model SocialAccount {
   syncLogs SocialSyncLog[]
   @@unique([creatorId, platform])
   @@index([status, tokenExpiresAt])
+  @@index([metaSystemUserId])
 }
 
 model MediaInsight {

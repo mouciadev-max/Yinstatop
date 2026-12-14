@@ -42,7 +42,7 @@ export async function assertSafeE2EDatabase() {
   try {
     await client.connect();
     const result = await client.query(
-      "SELECT current_database() AS database_name, inet_server_addr()::text AS server_address"
+      "SELECT current_database() AS database_name, host(inet_server_addr()) AS server_address"
     );
     const actualDatabase = result.rows[0]?.database_name;
     const serverAddress = result.rows[0]?.server_address;

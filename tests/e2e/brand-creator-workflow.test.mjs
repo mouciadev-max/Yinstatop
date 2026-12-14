@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
+import { mkdirSync } from "node:fs";
 import { Client } from "pg";
 import puppeteer from "puppeteer-core";
 import { assertSafeE2EDatabase } from "../../scripts/e2e-db-safety.mjs";
@@ -13,6 +14,7 @@ const signupPassword = process.env.E2E_SIGNUP_PASSWORD;
 const brandPassword = process.env.E2E_BRAND_PASSWORD;
 const creatorPassword = process.env.E2E_CREATOR_PASSWORD;
 const chromePath = process.env.E2E_CHROME_PATH;
+const screenshotDir = "artifacts/ui-redesign/release-qa";
 
 let browser;
 let page;
@@ -38,13 +40,23 @@ before(async () => {
   database = new Client({ connectionString: process.env.E2E_DATABASE_URL });
   await database.connect();
   const identity = await database.query(
-    "SELECT current_database() AS database_name, inet_server_addr()::text AS address"
+    "SELECT current_database() AS database_name, host(inet_server_addr()) AS address"
   );
   assert.equal(identity.rows[0]?.database_name, "yinstatop_e2e");
   assert.ok(["127.0.0.1", "::1"].includes(identity.rows[0]?.address));
 
   browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ["--no-sandbox"] });
+  mkdirSync(screenshotDir, { recursive: true });
   page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    if (request.isInterceptResolutionHandled()) return;
+    const url = new URL(request.url());
+    const base = new URL(baseUrl);
+    const local = url.protocol === base.protocol && url.port === base.port &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+    void (local ? request.continue() : request.abort()).catch(() => {});
+  });
   await page.setViewport({ width: 1440, height: 1000 });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("response", (response) => {
@@ -62,8 +74,9 @@ after(async () => {
 
 async function navigate(path, viewportWidth = 1440) {
   await page.setViewport({ width: viewportWidth, height: 1000 });
-  const response = await page.goto(new URL(path, baseUrl).toString(), { waitUntil: "networkidle0", timeout: 30000 });
+  const response = await page.goto(new URL(path, baseUrl).toString(), { waitUntil: "domcontentloaded", timeout: 30000 });
   assert.equal(response?.status(), 200, `${path} should render successfully`);
+  await page.waitForSelector("main h1", { visible: true, timeout: 15000 });
   return page.evaluate(() => ({
     url: location.pathname,
     width: document.documentElement.scrollWidth,
@@ -84,8 +97,12 @@ async function signup(role, email, name) {
   await page.type("#password", signupPassword);
   await page.type("#confirmPassword", signupPassword);
   await page.click('button[type="submit"]');
-  const destination = role === "BRAND" ? "/dashboard/brand" : "/dashboard/creator";
+  const destination = role === "BRAND" ? "/dashboard/brand" : "/dashboard/creator/onboarding";
   await page.waitForFunction((expected) => location.pathname === expected, { timeout: 30000 }, destination);
+  if (role === "CREATOR") {
+    await page.locator('::-p-text(Skip for now)').click();
+    await page.waitForFunction(() => location.pathname === "/dashboard/creator", { timeout: 30000 });
+  }
   const session = await api("/api/auth/me");
   assert.equal(session.status, 200);
   assert.equal(session.body.user.role, role);
@@ -201,7 +218,7 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   );
 
   const brandRoutes = [
-    ["/dashboard/brand", "Welcome back"],
+    ["/dashboard/brand", "Overview"],
     ["/dashboard/brand/campaigns", "Campaigns"],
     ["/dashboard/brand/campaigns/create", "Create Campaign"],
     [`/dashboard/brand/campaigns/${fixture.sample_campaign_id}`, sampleCampaignTitle],
@@ -227,8 +244,7 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   for (const width of [375, 768, 1024, 1440, 1920]) {
     const result = await navigate("/dashboard/brand", width);
     assert.equal(result.width, width, `Brand overview should not overflow at ${width}px`);
-    if (width === 375) await page.screenshot({ path: "docs/screenshots/e2e-brand-dashboard-375.png", fullPage: true });
-    if (width === 1440) await page.screenshot({ path: "docs/screenshots/e2e-brand-dashboard-1440.png", fullPage: true });
+    if ([375, 1440].includes(width)) await page.screenshot({ path: `${screenshotDir}/isolated-brand-${width}.png`, fullPage: true });
   }
 
   const brandOnly = await api("/api/creator/campaigns");
@@ -241,6 +257,7 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   await fillCampaignField("Campaign Title", createdCampaignTitle);
   await fillCampaignField("Minimum Budget", "5000");
   await fillCampaignField("Maximum Budget", "15000");
+  await page.locator('::-p-text(Instagram Reels)').click();
   await page.$$eval("button", (buttons) => {
     const published = buttons.find((button) => button.textContent?.trim() === "PUBLISHED");
     if (!published) throw new Error("Published campaign status option is missing.");
@@ -248,9 +265,15 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   });
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => document.body.innerText.includes("Campaign created successfully!"), { timeout: 30000 });
-  const createdCampaigns = await readDatabase('SELECT id FROM "Campaign" WHERE "brandId" = $1 AND title = $2', [fixture.brand_id, createdCampaignTitle]);
+  const createdCampaigns = await readDatabase('SELECT id, "minBudget", "maxBudget", status FROM "Campaign" WHERE "brandId" = $1 AND title = $2', [fixture.brand_id, createdCampaignTitle]);
   assert.equal(createdCampaigns.length, 1, "campaign form submission should persist the campaign");
+  assert.equal(createdCampaigns[0].minBudget, 5000);
+  assert.equal(createdCampaigns[0].maxBudget, 15000);
+  assert.equal(createdCampaigns[0].status, "PUBLISHED");
   const campaignId = createdCampaigns[0].id;
+  const campaignDetail = await navigate(`/dashboard/brand/campaigns/${campaignId}`);
+  assert.match(campaignDetail.text, /₹\s*15,000/);
+  await page.screenshot({ path: `${screenshotDir}/isolated-published-campaign.png` });
   const editResult = await api(`/api/brand/campaigns/${campaignId}`, "PATCH", { title: campaignTitle });
   assert.equal(editResult.status, 200, "Brand should be able to edit its own campaign");
   assert.equal((await readDatabase('SELECT id FROM "Campaign" WHERE id = $1 AND title = $2', [campaignId, campaignTitle])).length, 1);
@@ -316,7 +339,7 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   await login(brandEmail, brandPassword, "BRAND");
   const rankingResult = await api("/api/creators/rankings?search=e2e-sample-creator");
   assert.equal(rankingResult.status, 200);
-  assert.ok(rankingResult.body.creators.some((creator) => creator.id === fixture.creator_id));
+  assert.ok(rankingResult.body.creators.every((creator) => creator.id !== fixture.creator_id), "The unverified fixture must be excluded from verified rankings");
   assert.equal((await api("/api/brand/saved-creators", "POST", { creatorId: fixture.creator_id })).status, 200);
   assert.equal((await api("/api/brand/saved-creators")).body.savedCreators.some((saved) => saved.creatorId === fixture.creator_id), true);
   assert.equal((await readDatabase('SELECT id FROM "SavedCreator" WHERE "brandId" = $1 AND "creatorId" = $2', [fixture.brand_id, fixture.creator_id])).length, 1);
@@ -339,6 +362,33 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   await login(creatorEmail, creatorPassword, "CREATOR");
   const creatorApplications = await api("/api/creator/applications");
   assert.ok(creatorApplications.body.applications.some((application) => application.id === invitationId && application.status === "PENDING"));
+  assert.equal((await api("/api/brand/messages")).status, 403);
+  const creatorMessages = await navigate("/dashboard/creator/messages", 390);
+  assert.equal(creatorMessages.width, 390, "Creator messages must fit a mobile viewport");
+  await page.waitForFunction((text) => document.querySelector("main")?.innerText.includes(text), {}, messageText);
+  const reply = `Creator reply ${runId}`;
+  await page.type("#creator-message", reply);
+  await page.click('main button[type="submit"]');
+  await page.waitForFunction((text) => document.querySelector("main")?.innerText.includes(text), {}, reply);
+  const mobileThread = await page.$eval('section[aria-label="Messaging workspace"]', (workspace) => ({
+    scroll: workspace.scrollLeft,
+    overflow: workspace.scrollWidth > workspace.clientWidth,
+  }));
+  assert.deepEqual(mobileThread, { scroll: 0, overflow: false }, "The conversation must fit its own panel after sending");
+  await page.screenshot({ path: `${screenshotDir}/isolated-creator-messages-mobile.png` });
+  const thread = await api(`/api/creator/messages?brandId=${fixture.brand_id}`);
+  assert.equal(thread.status, 200);
+  assert.deepEqual(thread.body.activeConversation.messages.map((item) => item.content), [messageText, reply]);
+
+  await logout();
+  await login(`creator-${runId}@yinstatop.test`, signupPassword, "CREATOR");
+  assert.equal((await api(`/api/creator/messages?brandId=${fixture.brand_id}`)).status, 404, "An unrelated Creator must not read a conversation");
+  assert.equal((await api("/api/creator/messages", "POST", { brandId: fixture.brand_id, content: "Unauthorized test" })).status, 404, "An unrelated Creator must not send into the conversation");
+  await logout();
+  await login(brandEmail, brandPassword, "BRAND");
+  const received = await api(`/api/brand/messages?creatorId=${fixture.creator_id}`);
+  assert.deepEqual(received.body.activeConversation.messages.map((item) => item.content), [messageText, reply]);
+  assert.equal((await api("/api/creator/messages")).status, 403);
   await logout();
   const protectedPage = await navigate("/dashboard/brand");
   assert.equal(protectedPage.url, "/login", "logged-out users should be sent back to login from protected pages");

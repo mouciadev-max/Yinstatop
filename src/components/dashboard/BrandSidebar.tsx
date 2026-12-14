@@ -132,7 +132,7 @@ export default function BrandSidebar({ user }: BrandSidebarProps) {
                 aria-current={active ? "page" : undefined}
             className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 ${
                   active
-                    ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent-deep)] ring-1 ring-inset ring-[var(--color-accent)]/10"
+                    ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-ink)]"
                     : "text-[var(--color-muted)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-ink)]"
                 }`}
               >
@@ -165,7 +165,7 @@ export default function BrandSidebar({ user }: BrandSidebarProps) {
                 aria-current={active ? "page" : undefined}
                 className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 ${
                   active
-                    ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent-deep)] ring-1 ring-inset ring-[var(--color-accent)]/10"
+                    ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-ink)]"
                     : "text-[var(--color-muted)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-ink)]"
                 }`}
               >

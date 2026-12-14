@@ -32,10 +32,14 @@ export default function CreatorRankings({ creators, loadFailed = false }: { crea
   const viewAllHref = !isLoggedIn
     ? "/login?callbackUrl=%2Fdashboard%2Fcreator%2Frankings"
     : user?.role === "BRAND" ? "/dashboard/brand/rankings" : "/dashboard/creator/rankings";
+  const searchStatus = search && !loadFailed
+    ? `${visible.length} shared ${visible.length === 1 ? "creator matches" : "creators match"} for ${search}.`
+    : "";
 
   return (
-    <section id="rankings" aria-labelledby="public-rankings-title" className="scroll-mt-24 bg-[var(--background)] px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+    <section id="rankings" aria-labelledby="public-rankings-title" className="marketing-section scroll-mt-24 bg-[var(--background)] px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
       <div className="mx-auto max-w-7xl">
+        <p role="status" className="sr-only">{searchStatus}</p>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <p className="eyebrow inline-flex items-center gap-2"><Trophy aria-hidden="true" className="h-4 w-4" /> Creator discovery</p>
@@ -46,7 +50,7 @@ export default function CreatorRankings({ creators, loadFailed = false }: { crea
         </div>
 
         {visible.length ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
             {visible.map((creator) => {
               const profileHref = !isLoggedIn
                 ? `/login?callbackUrl=${encodeURIComponent(`/dashboard/brand/creators/${creator.username}`)}`
@@ -54,7 +58,7 @@ export default function CreatorRankings({ creators, loadFailed = false }: { crea
                   ? `/dashboard/brand/creators/${encodeURIComponent(creator.username)}`
                   : "/dashboard/creator/rankings";
               return (
-                <article key={creator.username} className="group flex min-h-64 flex-col rounded-2xl border border-[var(--color-rule)] bg-white p-5 shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--color-rule-2)] hover:shadow-[var(--shadow-card-hover)]">
+                <article key={creator.username} className="group flex min-h-0 flex-col rounded-xl border border-[var(--color-rule)] bg-white p-5 transition-colors duration-150 hover:border-[var(--color-rule-2)]">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <SafeAvatar src={creator.avatarUrl} alt={`${creator.displayName} profile picture`} width={52} height={52} className="h-13 w-13 rounded-full object-cover ring-2 ring-[var(--color-accent-soft)]" />
@@ -63,15 +67,15 @@ export default function CreatorRankings({ creators, loadFailed = false }: { crea
                         {creator.instagramUsername && <p className="truncate text-xs text-[var(--color-muted)]">@{creator.instagramUsername}</p>}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-lg bg-[var(--color-accent-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-accent-deep)]">{creator.position ? `#${creator.position}` : "Verified"}</span>
+                    <span className="shrink-0 border-l border-[var(--color-rule)] pl-3 text-xs font-semibold tabular-nums text-[var(--color-ink-2)]">{creator.position ? `#${creator.position}` : "Verified"}</span>
                   </div>
-                  <p className="mt-5 inline-flex self-start rounded-full border border-[var(--color-rule)] px-3 py-1 text-xs font-medium text-[var(--color-ink-2)]">{creator.niche}</p>
-                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--color-rule)] pt-4">
-                    <div><p className="text-lg font-semibold tabular-nums text-[var(--color-ink)]">{count(creator.followers)}</p><p className="text-xs text-[var(--color-muted)]">Verified followers</p></div>
-                    <div><p className="text-lg font-semibold tabular-nums text-[var(--color-ink)]">{creator.engagementRate == null ? "Unavailable" : `${creator.engagementRate.toFixed(1)}%`}</p><p className="text-xs text-[var(--color-muted)]">Engagement</p></div>
+                  <p className="mt-4 text-xs font-medium text-[var(--color-muted)]">{creator.niche}</p>
+                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--color-rule)] pt-4">
+                    <div><p className="text-lg font-semibold tabular-nums text-[var(--color-ink)]">{count(creator.followers)}</p><p className="text-[11px] text-[var(--color-muted)]">Verified followers</p></div>
+                    <div><p className="text-lg font-semibold tabular-nums text-[var(--color-ink)]">{creator.engagementRate == null ? "Unavailable" : `${creator.engagementRate.toFixed(1)}%`}</p><p className="text-[11px] text-[var(--color-muted)]">Engagement</p></div>
                   </div>
                   <p className="mt-2 text-[11px] text-[var(--color-muted)]">{creator.rankingLabel}</p>
-                  <Link href={profileHref} className="mt-auto inline-flex min-h-10 items-center justify-between gap-2 pt-5 text-sm font-semibold text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">View profile <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>
+                  <Link href={profileHref} className="mt-3 inline-flex min-h-9 items-center justify-between gap-2 border-t border-[var(--color-rule)] pt-3 text-sm font-semibold text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">View profile <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>
                 </article>
               );
             })}

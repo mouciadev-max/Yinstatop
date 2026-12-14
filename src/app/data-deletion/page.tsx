@@ -2,8 +2,9 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Instagram Data Deletion — Yinstatop" };
-export default async function DataDeletionPage({ searchParams }: { searchParams: { confirmation?: string } }) {
-  const code = searchParams.confirmation;
+export default async function DataDeletionPage({ searchParams }: { searchParams: Promise<{ confirmation?: string | string[] }> }) {
+  const { confirmation } = await searchParams;
+  const code = typeof confirmation === "string" ? confirmation : undefined;
   const receipt = code && /^[a-f0-9]{40}$/.test(code)
     ? await prisma.socialDeletionReceipt.findUnique({ where: { confirmationCode: code }, select: { status: true, completedAt: true } })
     : null;

@@ -51,6 +51,7 @@ yarn-error.log*
 # Local analysis/temp scripts
 .staging-browser-monitor.mjs
 /.hallmark/
+/artifacts/ui-redesign/
 /dbcheck.js
 /test.txt
 *.bak
@@ -73,6 +74,10 @@ yarn-error.log*
 /docs/*
 !/docs/
 !/docs/independent-user-beta-deployment-report.md
+!/docs/ui-design-research.md
+!/docs/ui-redesign-report.md
+!/docs/final-release-readiness-report.md
+!/docs/vercel-beta-readiness-report.md
 
 # vercel
 .vercel

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, LogOut, Menu, Search, UserRound } from "lucide-react";
@@ -55,6 +55,7 @@ export default function DashboardHeader({ role, name, email, avatarUrl, profileH
   const reduceMotion = useReducedMotion();
   const { logout } = useAuth();
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
   const items = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return DASHBOARD_LINKS[role].filter((item) => !normalized || item.label.toLowerCase().includes(normalized));
@@ -141,11 +142,11 @@ export default function DashboardHeader({ role, name, email, avatarUrl, profileH
         </AnimatePresence>
       </div>
 
-      <Modal open={searchOpen} title="Search dashboard" description="Jump directly to a page in your workspace." onClose={() => setSearchOpen(false)}>
+      <Modal open={searchOpen} title="Search dashboard" description="Jump directly to a page in your workspace." onClose={closeSearch}>
         <SearchInput value={query} onChange={setQuery} placeholder="Search pages" label="Search dashboard pages" />
         <nav aria-label="Dashboard search results" className="mt-3 max-h-72 overflow-y-auto">
           {items.length ? items.map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setSearchOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-accent)]">{item.label}</Link>
+            <Link key={item.href} href={item.href} onClick={closeSearch} className="block rounded-lg px-3 py-2.5 text-sm text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-accent)]">{item.label}</Link>
           )) : <p className="px-3 py-5 text-center text-sm text-[var(--color-muted)]">No matching dashboard pages.</p>}
         </nav>
       </Modal>

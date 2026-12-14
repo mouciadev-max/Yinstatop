@@ -34,7 +34,7 @@ async function getSessionUser(request: NextRequest) {
 
 const DASHBOARD_ROUTES = ["/dashboard/creator", "/dashboard/brand"];
 const AUTH_ROUTES = ["/login", "/signup"];
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (process.env.YINSTATOP_STAGING_MODE === "1" && !isPublicStagingPath(request.nextUrl.pathname)) {
     const authorized = isStagingAccessAuthorized(
       request.headers.get("authorization"),

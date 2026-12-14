@@ -8,7 +8,7 @@ export async function GET() {
 
   try {
     const result = await prisma.$queryRaw<Array<{ database: string; address: string | null }>>`
-      SELECT current_database() AS database, inet_server_addr()::text AS address
+      SELECT current_database() AS database, host(inet_server_addr()) AS address
     `;
     const identity = result[0];
     if (

@@ -192,7 +192,7 @@ export default function MobileSidebar({ isOpen, onClose, user }: MobileSidebarPr
                       href={item.href}
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${active ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent-deep)]" : "font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-accent)]"}`}
+                      className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm transition-colors ${active ? "bg-[var(--color-accent-soft)] font-semibold text-[var(--color-ink)] shadow-[inset_2px_0_0_var(--color-accent)]" : "font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-accent)]"}`}
                     >
                       <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                       <span>{item.label}</span>

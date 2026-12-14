@@ -38,7 +38,7 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
 
   const openConversation = useCallback(async (brandId: string) => {
     setError("");
@@ -79,7 +79,8 @@ export default function MessagesPage() {
   }, [fetchConversations]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const history = historyRef.current;
+    if (history) history.scrollTop = history.scrollHeight;
   }, [messages]);
 
   const sendMessage = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -115,8 +116,8 @@ export default function MessagesPage() {
     <div className="space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader eyebrow="Creator workspace" title="Messages" subtitle="Keep campaign conversations and partnership updates together." />
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><span>{error}</span><button type="button" onClick={() => void fetchConversations()} className="font-semibold underline">Try again</button></div>}
-      <section className="grid min-h-[min(32rem,65vh)] overflow-hidden rounded-2xl border border-[var(--color-rule)] bg-[var(--color-paper)] shadow-sm lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.4fr)]">
-        <aside className="border-b border-[var(--color-rule)] bg-[var(--color-paper)] p-5 lg:border-b-0 lg:border-r">
+      <section aria-label="Messaging workspace" className="grid min-h-[min(32rem,65vh)] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[var(--color-rule)] bg-[var(--color-paper)] shadow-sm lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.4fr)]">
+        <aside className="min-w-0 border-b border-[var(--color-rule)] bg-[var(--color-paper)] p-5 lg:border-b-0 lg:border-r">
           <div className="mb-4 flex items-center gap-2"><MessagesSquare className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" /><h2 className="text-sm font-semibold text-[var(--color-ink)]">Conversations</h2></div>
           {conversations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--color-rule)] bg-[var(--color-paper-2)] px-4 py-5 text-sm leading-6 text-[var(--color-muted)]">No brand conversations yet. A brand can start a conversation from your creator profile or campaign application.</p>
@@ -132,12 +133,12 @@ export default function MessagesPage() {
             </div>
           )}
         </aside>
-        <div className="flex min-h-64 flex-col p-4 sm:p-6">
+        <div className="flex min-h-64 min-w-0 flex-col p-4 sm:p-6">
           {activeConversation ? (
             <>
               <header className="border-b border-[var(--color-rule)] pb-4"><h2 className="text-sm font-semibold text-[var(--color-ink)]">{activeConversation.brand.companyName || "Brand"}</h2>{activeConversation.brand.industry && <p className="mt-1 text-xs text-[var(--color-muted)]">{activeConversation.brand.industry}</p>}</header>
-              <div className="flex-1 space-y-3 overflow-y-auto py-5" aria-live="polite">
-                {messages.length === 0 ? <p className="py-8 text-center text-sm text-[var(--color-muted)]">No messages yet. Send a reply to start the conversation.</p> : messages.map((message) => <div key={message.id} className={`flex ${message.senderRole === "CREATOR" ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.senderRole === "CREATOR" ? "rounded-br-sm bg-[var(--color-accent)] text-white" : "rounded-bl-sm bg-[var(--color-paper-2)] text-[var(--color-ink)]"}`}><p className="whitespace-pre-wrap break-words">{message.content}</p><time className="mt-1 block text-right text-[10px] opacity-70">{new Date(message.createdAt).toLocaleString()}</time></div></div>)}<div ref={messagesEndRef} />
+              <div ref={historyRef} className="min-w-0 flex-1 space-y-3 overflow-y-auto py-5" role="log" aria-label="Message history">
+                {messages.length === 0 ? <p className="py-8 text-center text-sm text-[var(--color-muted)]">No messages yet. Send a reply to start the conversation.</p> : messages.map((message) => <div key={message.id} className={`flex ${message.senderRole === "CREATOR" ? "justify-end" : "justify-start"}`}><div className={`min-w-0 max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.senderRole === "CREATOR" ? "rounded-br-sm bg-[var(--color-accent)] text-white" : "rounded-bl-sm bg-[var(--color-paper-2)] text-[var(--color-ink)]"}`}><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.content}</p><time className="mt-1 block text-right text-[10px] opacity-70">{new Date(message.createdAt).toLocaleString()}</time></div></div>)}
               </div>
               <form onSubmit={sendMessage} className="flex items-center gap-2 border-t border-[var(--color-rule)] pt-4"><label className="sr-only" htmlFor="creator-message">Write a message</label><input id="creator-message" type="text" maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a reply…" className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper)] px-4 text-sm text-[var(--color-ink)] outline-none focus:border-[var(--color-accent)] focus:ring-2 focus:ring-purple-100" /><button type="submit" disabled={!draft.trim() || sending} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--color-accent)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--color-accent-deep)] disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" />{sending ? "Sending" : "Send"}</button></form>
             </>

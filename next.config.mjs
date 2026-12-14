@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 let tunnelHost;
 try {
   const appUrl = new URL(process.env.APP_URL ?? "");
@@ -15,6 +17,7 @@ if (isolatedDistDir && !/^\.next-[a-z0-9-]+$/.test(isolatedDistDir)) {
 
 const nextConfig = {
   distDir: isolatedDistDir || ".next",
+  turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   ...(tunnelHost ? {
     allowedDevOrigins: [tunnelHost],
     experimental: { serverActions: { allowedOrigins: [tunnelHost] } },
