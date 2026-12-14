@@ -142,7 +142,7 @@ function LoginForm() {
       </form>
 
       <p className="mt-4 text-center text-sm text-[#777187]">
-        Prefer a one-time code? <Link href="/login/email-code" className="font-semibold text-[#7545ED] hover:underline">Sign in with email</Link>
+        Prefer a one-time code? <Link href={`/login/email-code${callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`} className="font-semibold text-[#7545ED] hover:underline">Sign in with email</Link>
       </p>
 
       <p className="mt-6 text-center text-xs leading-5 text-[#898397]">

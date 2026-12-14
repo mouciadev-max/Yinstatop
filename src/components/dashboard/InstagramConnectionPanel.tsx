@@ -17,6 +17,7 @@ type Account = {
   lastSyncAt: string | null;
   lastSyncErrorCategory: string | null;
   shareInsightsWithBrands: boolean;
+  publicRankingEnabled: boolean | null;
   metrics: { followers: number | null; following: number | null; mediaCount: number | null; reach: number | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null; totalInteractions: number | null; syncedAt: string | null } | null;
   metricsFresh: boolean;
 };
@@ -173,6 +174,26 @@ export default function InstagramConnectionPanel() {
     }
   }
 
+  async function setPublicRanking(enabled: boolean) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/instagram/public-ranking", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) throw new Error(await responseError(response, "Unable to update public ranking visibility."));
+      await load();
+      setMessage(enabled ? "Public rankings can show your eligible profile and metrics." : "Your profile has been removed from public rankings.");
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : "Unable to update public ranking visibility.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const lastSyncDescription = account?.lastSyncStatus === "PARTIAL"
     ? `Last sync was partial${account.lastSyncAt ? ` (${new Date(account.lastSyncAt).toLocaleString()})` : ""}; some metrics are unavailable.`
     : account?.lastSyncStatus === "FAILED"
@@ -257,7 +278,17 @@ export default function InstagramConnectionPanel() {
           <input type="checkbox" className="mt-1" checked={account.shareInsightsWithBrands} disabled={busy} onChange={(event) => void setVisibility(event.target.checked)} />
           <span>
             <span className="font-medium">Share selected Instagram analytics with brands</span>
-            <span className="mt-0.5 block text-xs text-[var(--color-muted)]">Private insights are hidden from brands unless you enable sharing. Your public profile metrics follow your existing profile visibility.</span>
+            <span className="mt-0.5 block text-xs text-[var(--color-muted)]">Signed-in Brands can see the selected analytics when you enable sharing.</span>
+          </span>
+        </label>
+      )}
+
+      {account && typeof account.publicRankingEnabled === "boolean" && (
+        <label className="mt-5 flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={account.publicRankingEnabled} disabled={busy || (!account.publicRankingEnabled && account.status !== "CONNECTED")} onChange={(event) => void setPublicRanking(event.target.checked)} />
+          <span>
+            <span className="font-medium">Show my profile in public rankings</span>
+            <span className="mt-0.5 block text-xs text-[var(--color-muted)]">Anyone can see your display name, profile image, Instagram username, niche, verified followers and engagement, and any available Yinstatop Score and rank.</span>
           </span>
         </label>
       )}

@@ -20,6 +20,7 @@ export async function GET() {
     where: { creatorId: creator.id, platform: "INSTAGRAM" },
     select: {
       id: true,
+      instagramAccountId: true,
       username: true,
       accountType: true,
       profilePictureUrl: true,
@@ -53,7 +54,8 @@ export async function GET() {
     });
   }
 
-  const [latestSync, lastSuccessful, latestSnapshot] = await Promise.all([
+  const { instagramAccountId, ...accountView } = account;
+  const [latestSync, lastSuccessful, latestSnapshot, publicRankingEnabled] = await Promise.all([
     prisma.socialSyncLog.findFirst({
       where: { socialAccountId: account.id },
       orderBy: { startedAt: "desc" },
@@ -69,13 +71,18 @@ export async function GET() {
       orderBy: { recordedAt: "desc" },
       select: { followers: true, following: true, mediaCount: true, reach: true, views: true, likes: true, comments: true, shares: true, saves: true, totalInteractions: true, syncedAt: true },
     }),
+    prisma.instagramPublicRankingConsent.findFirst({
+      where: { socialAccountId: account.id, instagramAccountId },
+      select: { socialAccountId: true },
+    }).then(Boolean).catch(() => null),
   ]);
 
   return NextResponse.json({
     configured: instagramConfig().configured,
     account: {
-      ...account,
+      ...accountView,
       status,
+      publicRankingEnabled,
       lastSuccessfulSyncAt: lastSuccessful?.finishedAt ?? account.lastSuccessfulSyncAt,
       lastSyncStatus: latestSync?.status ?? null,
       lastSyncAt: latestSync?.finishedAt ?? latestSync?.startedAt ?? null,

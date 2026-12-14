@@ -50,7 +50,12 @@ export default function Hero() {
   useScopedGsap(heroRef, animateHero);
 
   function showResults(term: string) {
-    window.dispatchEvent(new CustomEvent("creator-search", { detail: term.trim() }));
+    const url = new URL(window.location.href);
+    const query = term.trim();
+    if (query) url.searchParams.set("creator", query);
+    else url.searchParams.delete("creator");
+    url.hash = "rankings";
+    window.history.replaceState(null, "", url);
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     document.getElementById("rankings")?.scrollIntoView({ behavior, block: "start" });
   }

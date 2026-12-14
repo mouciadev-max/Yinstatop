@@ -79,6 +79,7 @@ yarn-error.log*
 !/docs/final-release-readiness-report.md
 !/docs/vercel-beta-readiness-report.md
 !/docs/production-deployment-fix-report.md
+!/docs/public-homepage-integration-report.md
 
 # vercel
 .vercel

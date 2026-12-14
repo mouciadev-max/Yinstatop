@@ -73,7 +73,7 @@ async function test() {
 
   try {
     await waitForTestServer(baseUrl, server);
-    await runNode(["--test", "tests/e2e/brand-creator-workflow.test.mjs"], env);
+    await runNode(["--test", "--test-concurrency=1", "tests/e2e/brand-creator-workflow.test.mjs", "tests/e2e/public-homepage.test.mjs"], env);
   } finally {
     if (server.exitCode === null) {
       server.kill("SIGTERM");

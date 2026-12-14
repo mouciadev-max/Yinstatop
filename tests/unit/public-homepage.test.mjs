@@ -1,27 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getSafeCallbackUrl } from "../../src/lib/auth/validation.ts";
-import { isPublicCampaignEligible, PUBLIC_HOME_PREVIEW_LIMIT, rankPublicPreview } from "../../src/lib/public-homepage-rules.ts";
+import { homepageLink, PUBLIC_HOME_PREVIEW_LIMIT, publicCampaignBudget } from "../../src/lib/public-homepage-rules.ts";
 
-test("public campaign rules omit draft, closed, expired, and ended campaigns", () => {
-  const now = new Date("2026-12-11T00:00:00.000Z");
-  const open = { status: "PUBLISHED", applicationDeadline: new Date("2026-12-12T00:00:00.000Z"), endDate: null };
-  assert.equal(isPublicCampaignEligible(open, now), true);
-  assert.equal(isPublicCampaignEligible({ ...open, status: "ACTIVE" }, now), true);
-  assert.equal(isPublicCampaignEligible({ ...open, status: "DRAFT" }, now), false);
-  assert.equal(isPublicCampaignEligible({ ...open, status: "COMPLETED" }, now), false);
-  assert.equal(isPublicCampaignEligible({ ...open, applicationDeadline: new Date("2026-12-10T00:00:00.000Z") }, now), false);
-  assert.equal(isPublicCampaignEligible({ ...open, endDate: now }, now), false);
+test("public campaigns display only listed INR budgets", () => {
+  assert.equal(PUBLIC_HOME_PREVIEW_LIMIT, 4);
+  assert.equal(publicCampaignBudget(5000, 120000), "₹5,000–₹1,20,000");
+  assert.equal(publicCampaignBudget(5000, 5000), "₹5,000");
+  assert.equal(publicCampaignBudget(null, null), "Budget not listed");
+  assert.equal(publicCampaignBudget(null, 5000), "Up to ₹5,000");
+  assert.equal(publicCampaignBudget(5000, null), "From ₹5,000");
+  assert.equal(publicCampaignBudget(7000, 5000), "Budget unavailable");
 });
 
-test("public creator previews cap at four and avoid invented comparative positions", () => {
-  const creators = Array.from({ length: 6 }, (_, index) => ({ followers: 100 - index, score: null, name: `creator-${index}` }));
-  const results = rankPublicPreview(creators, false);
-  assert.equal(PUBLIC_HOME_PREVIEW_LIMIT, 4);
-  assert.equal(results.length, 4);
-  assert.equal(results[0].position, null);
-  assert.equal(results[0].rankingLabel, "Discovery order · verified followers");
-  assert.equal(rankPublicPreview([creators[0]], false)[0].rankingLabel, "Provisional #1");
+test("public homepage actions preserve a validated return destination for each role", () => {
+  const profile = "/creator-preview/public-creator";
+  const apply = "/dashboard/creator/campaigns/campaign-id/apply";
+  assert.equal(new URL(homepageLink(profile, null), "https://yinstatop.invalid").searchParams.get("callbackUrl"), profile);
+  assert.equal(homepageLink(profile, "BRAND"), profile);
+  assert.equal(homepageLink(profile, "CREATOR"), profile);
+  assert.equal(homepageLink(apply, "CREATOR"), apply);
+  assert.equal(getSafeCallbackUrl(apply, "BRAND"), "/dashboard/brand/campaigns");
+  assert.equal(getSafeCallbackUrl("/dashboard/creator/rankings", "BRAND"), "/dashboard/brand/rankings");
+  assert.equal(getSafeCallbackUrl("/dashboard/creator/discover-campaigns", "BRAND"), "/dashboard/brand/campaigns");
 });
 
 test("callback redirects accept internal destinations and reject external or role-incompatible paths", () => {

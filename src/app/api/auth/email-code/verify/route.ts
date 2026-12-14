@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hasSameOrigin } from "@/lib/auth/csrf";
-import { normalizeEmail } from "@/lib/auth/validation";
+import { getSafeCallbackUrl, normalizeEmail } from "@/lib/auth/validation";
 import { createSession } from "@/lib/auth/session";
 import { consumeOtpRateLimit, requestIp } from "@/lib/auth/email-otp";
 import { isEmailOtpUsable, verifyEmailOtpMac } from "@/lib/auth/email-otp-crypto";
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       update: { verifiedAt },
     });
     await createSession({id:user.id,email:user.email,role:user.role});
-    const redirectUrl = user.role === "BRAND" ? "/dashboard/brand" : "/dashboard/creator";
+    const redirectUrl = getSafeCallbackUrl(typeof body?.callbackUrl === "string" ? body.callbackUrl : undefined, user.role);
     return NextResponse.json({ success: true, redirectUrl });
   } catch {
     return NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 });

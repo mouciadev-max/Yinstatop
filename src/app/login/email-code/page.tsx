@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 async function postEmailCode(path: "/api/auth/email-code/request" | "/api/auth/email-code/verify", body: Record<string, string>) {
   let response: Response;
@@ -26,7 +27,8 @@ async function postEmailCode(path: "/api/auth/email-code/request" | "/api/auth/e
   return result;
 }
 
-export default function EmailCodeLoginPage() {
+function EmailCodeLoginForm() {
+  const callbackUrl = useSearchParams().get("callbackUrl") ?? "";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -50,7 +52,7 @@ export default function EmailCodeLoginPage() {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       if (!sent) { await sendCode(); return; }
-      const result = await postEmailCode("/api/auth/email-code/verify", { email, code });
+      const result = await postEmailCode("/api/auth/email-code/verify", { email, code, callbackUrl });
       if (sent && result.success) { window.location.assign(result.redirectUrl); return; }
       setMessage(result.message || "If this address has an eligible account, a sign-in code will be sent.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Please try again."); }
@@ -67,7 +69,11 @@ export default function EmailCodeLoginPage() {
       </form>
       {message && <p aria-live="polite" className="mt-4 rounded-xl bg-purple-50 p-3 text-sm text-purple-900">{message}</p>}
       {sent && <div className="mt-4 flex justify-between text-sm"><button type="button" disabled={busy||cooldown>0} className="font-semibold text-[#7545ED] disabled:opacity-50" onClick={sendCode}>{cooldown?`Resend in ${cooldown}s`:"Resend code"}</button><button type="button" className="font-semibold text-[#7545ED]" onClick={()=>{setSent(false);setCode("");setMessage("");}}>Use a different email</button></div>}
-      <p className="mt-6 text-center text-sm text-[#777187]"><Link className="font-semibold text-[#7545ED]" href="/login">Return to password sign-in</Link></p>
+      <p className="mt-6 text-center text-sm text-[#777187]"><Link className="font-semibold text-[#7545ED]" href={`/login${callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}>Return to password sign-in</Link></p>
     </section>
   </main>;
+}
+
+export default function EmailCodeLoginPage() {
+  return <Suspense fallback={<main className="min-h-screen bg-[var(--background)]" aria-busy="true" />}><EmailCodeLoginForm /></Suspense>;
 }

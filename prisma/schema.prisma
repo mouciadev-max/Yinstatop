@@ -299,9 +299,17 @@ model SocialAccount {
   updatedAt DateTime @updatedAt
   creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   syncLogs SocialSyncLog[]
+  publicRankingConsent InstagramPublicRankingConsent?
   @@unique([creatorId, platform])
   @@index([status, tokenExpiresAt])
   @@index([metaSystemUserId])
+}
+
+model InstagramPublicRankingConsent {
+  socialAccountId    String   @id
+  instagramAccountId String
+  grantedAt          DateTime @default(now())
+  socialAccount      SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
 }
 
 model MediaInsight {

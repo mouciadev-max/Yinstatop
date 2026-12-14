@@ -78,6 +78,10 @@ export function getSafeCallbackUrl(
 
   // Enforce role compatibility on dashboard routes
   if ((parsed.pathname === "/dashboard/creator" || parsed.pathname.startsWith("/dashboard/creator/")) && userRole !== "CREATOR") {
+    if (parsed.pathname === "/dashboard/creator/rankings") return "/dashboard/brand/rankings";
+    if (parsed.pathname === "/dashboard/creator/discover-campaigns" || /^\/dashboard\/creator\/campaigns\/[^/]+(?:\/apply)?$/.test(parsed.pathname)) {
+      return "/dashboard/brand/campaigns";
+    }
     return "/dashboard/brand";
   }
 
