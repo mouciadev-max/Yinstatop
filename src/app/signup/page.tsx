@@ -55,6 +55,11 @@ function SignupForm() {
         return;
       }
 
+      if (result.redirectUrl?.startsWith("/verify-email?")) {
+        window.location.assign(result.redirectUrl);
+        return;
+      }
+
       try {
         await refreshUser();
       } catch {

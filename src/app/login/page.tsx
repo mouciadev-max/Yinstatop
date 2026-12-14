@@ -16,11 +16,13 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setNeedsVerification(false);
 
     startTransition(async () => {
       try {
@@ -32,6 +34,7 @@ function LoginForm() {
 
         if (!result.success) {
           setError(result.error || "Invalid email or password.");
+          setNeedsVerification(result.code === "EMAIL_VERIFICATION_REQUIRED");
           return;
         }
 
@@ -52,8 +55,8 @@ function LoginForm() {
           router.push(destination);
           router.refresh();
         }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
+      } catch {
+        setError("Sign-in is temporarily unavailable. Please try again.");
       }
     });
   };
@@ -81,11 +84,13 @@ function LoginForm() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           {error}
+          {needsVerification && <Link href="/verify-email" className="mt-1 block font-semibold underline">Request a new verification link</Link>}
         </div>
       )}
       {searchParams.get("instagram") && <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-3 text-xs text-purple-800" role="status">{searchParams.get("instagram") === "sign_in_required" ? "Sign in to Yinstatop first. You can connect Instagram analytics later in Creator Settings." : "Instagram was not connected. Sign in to Yinstatop first, then manage the connection in Creator Settings."}</div>}
+      {searchParams.get("email") === "verified" && <p role="status" className="mt-4 text-sm text-[var(--color-success)]">Email verified. Log in to open your dashboard.</p>}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>

@@ -78,6 +78,7 @@ yarn-error.log*
 !/docs/ui-redesign-report.md
 !/docs/final-release-readiness-report.md
 !/docs/vercel-beta-readiness-report.md
+!/docs/production-deployment-fix-report.md
 
 # vercel
 .vercel

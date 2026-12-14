@@ -75,10 +75,11 @@ export default function AboutSection() {
 
         <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <motion.div
+            id="for-creators"
             initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.15 }}
-            className="flex h-full flex-col justify-between rounded-2xl border border-[var(--color-rule)] bg-white p-6 transition-shadow hover:shadow-[var(--shadow-card)] sm:p-8"
+            className="flex h-full scroll-mt-24 flex-col justify-between rounded-2xl border border-[var(--color-rule)] bg-white p-6 transition-shadow hover:shadow-[var(--shadow-card)] sm:p-8"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold text-sm">
@@ -121,10 +122,11 @@ export default function AboutSection() {
           </motion.div>
 
           <motion.div
+            id="for-brands"
             initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
-            className="flex h-full flex-col justify-between rounded-2xl border border-[var(--color-rule)] bg-white p-6 transition-shadow hover:shadow-[var(--shadow-card)]"
+            className="flex h-full scroll-mt-24 flex-col justify-between rounded-2xl border border-[var(--color-rule)] bg-white p-6 transition-shadow hover:shadow-[var(--shadow-card)]"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold text-sm">

@@ -376,6 +376,28 @@ test("Instagram callback redirects use the configured origin, not an untrusted H
   assert.throws(() => instagramSafeRedirect("https://attacker.example/callback", "/\\\\attacker.example/"), /internal application path/);
 }));
 
+test("hosted auth accepts the configured origin even when the server uses a proxy-local URL", () => {
+  const previous = process.env.APP_URL;
+  const previousNodeEnv = process.env.NODE_ENV;
+  const canonical = "https://yinstatop-theta.vercel.app";
+  process.env.APP_URL = canonical;
+  process.env.NODE_ENV = "production";
+  try {
+    const request = (origin) => ({ url: "http://localhost:3000/api/auth/email-code/request", headers: new Headers({ origin, "x-forwarded-host": "foreign.example.test" }) });
+    assert.equal(hasSameOrigin(request(canonical)), true);
+    assert.equal(hasSameOrigin(request("https://yinstatop-beta.vercel.app")), false);
+    assert.equal(hasSameOrigin(request(`${canonical}/test`)), false);
+    assert.equal(hasSameOrigin(request("https://foreign.example.test")), false);
+    delete process.env.APP_URL;
+    assert.equal(hasSameOrigin(request("http://localhost:3000")), false);
+  } finally {
+    if (previous === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = previous;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+
 test("authentication redirects use validated APP_URL instead of a proxy-local request URL", () => {
   const previous = process.env.APP_URL;
   process.env.APP_URL = "https://freehand-detergent-hydroxide.ngrok-free.dev";

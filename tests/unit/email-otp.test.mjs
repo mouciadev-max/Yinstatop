@@ -10,6 +10,7 @@ import {
   makeEmailOtpMac,
   verifyEmailOtpMac,
 } from "../../src/lib/auth/email-otp-crypto.ts";
+import { createSignupVerification, hashSignupVerificationToken, SIGNUP_VERIFICATION_TTL_MS } from "../../src/lib/auth/signup-verification.ts";
 
 test("email OTP is a cryptographically generated six digit code", () => {
   for (let i = 0; i < 100; i += 1) assert.match(generateEmailOtp(), /^\d{6}$/);
@@ -38,4 +39,15 @@ test("resend is blocked until the full sixty-second cooldown elapses", () => {
   const createdAt = new Date(now.getTime() - EMAIL_OTP_RESEND_COOLDOWN_MS);
   assert.equal(isEmailOtpResendReady(createdAt, now), true);
   assert.equal(isEmailOtpResendReady(new Date(createdAt.getTime() + 1), now), false);
+});
+
+test("signup verification stores a unique digest with a 24-hour expiry", () => {
+  const now = new Date("2026-12-14T00:00:00.000Z");
+  const { token, record } = createSignupVerification(now);
+  assert.match(token, /^[a-f0-9]{64}$/);
+  assert.notEqual(record.id, token);
+  assert.equal(record.id, hashSignupVerificationToken(token));
+  assert.equal(record.createdAt, now);
+  assert.equal(record.expiresAt.getTime() - now.getTime(), SIGNUP_VERIFICATION_TTL_MS);
+  assert.notEqual(createSignupVerification(now).record.id, record.id);
 });

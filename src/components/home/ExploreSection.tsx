@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness, Handshake, Search, Trophy } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import type { PublicCampaignPreview } from "@/lib/public-homepage";
 
 const campaignHref = "/login?callbackUrl=%2Fdashboard%2Fcreator%2Fdiscover-campaigns";
 
@@ -41,7 +42,7 @@ const features = [
   },
 ];
 
-export default function ExploreSection() {
+export default function ExploreSection({ campaigns }: { campaigns: Pick<PublicCampaignPreview, "id" | "title" | "brandName" | "category">[] | null }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -68,6 +69,20 @@ export default function ExploreSection() {
               <Link href={href} className="col-start-2 inline-flex min-h-8 items-center gap-2 justify-self-start text-sm font-semibold text-[var(--color-accent)] hover:underline sm:col-start-3 sm:row-start-1">
                 {action} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
               </Link>
+              {id === "campaigns" && (
+                <div className="col-start-2 sm:col-span-2">
+                  {campaigns?.length ? (
+                    <ul aria-label="Open campaign previews" className="mt-2 divide-y divide-[var(--color-rule)] border-t border-[var(--color-rule)]">
+                      {campaigns.map((campaign) => (
+                        <li className="py-2" key={campaign.id}>
+                          <Link className="break-words text-sm font-semibold hover:underline" href={`/login?callbackUrl=${encodeURIComponent(`/dashboard/creator/campaigns/${campaign.id}`)}`}>{campaign.title}</Link>
+                          {(campaign.brandName || campaign.category) && <p className="text-xs text-[var(--color-muted)]">{[campaign.brandName, campaign.category].filter(Boolean).join(" · ")}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="text-sm text-[var(--color-muted)]">{campaigns === null ? "Campaign previews are temporarily unavailable." : "No open campaigns to preview yet."}</p>}
+                </div>
+              )}
             </motion.li>
           ))}
         </ul>

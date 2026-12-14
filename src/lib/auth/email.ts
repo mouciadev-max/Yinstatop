@@ -1,5 +1,13 @@
 import { applicationOrigin } from "../app-origin";
 
+export function hasEmailDeliveryConfiguration() {
+  const sender = process.env.AUTH_FROM_EMAIL?.trim();
+  const domain = sender?.match(/@([^>\s]+)>?$/)?.[1]?.toLowerCase();
+  return Boolean(process.env.RESEND_API_KEY?.trim() && domain && (
+    domain !== "resend.dev" || process.env.YINSTATOP_STAGING_MODE === "1"
+  ));
+}
+
 export async function sendEmailVerification(email: string, token: string) {
   if (process.env.YINSTATOP_STAGING_MODE === "1") {
     const allowedRecipient = process.env.STAGING_EMAIL_ALLOWLIST?.trim().toLowerCase();
@@ -10,7 +18,7 @@ export async function sendEmailVerification(email: string, token: string) {
 
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_FROM_EMAIL;
-  if (!apiKey || !from || !process.env.APP_URL) throw new Error("Email verification is not configured");
+  if (!apiKey || !from || !hasEmailDeliveryConfiguration()) throw new Error("Email verification is not configured");
   const base = applicationOrigin();
   const link = new URL("/verify-email", base);
   link.searchParams.set("token", token);
@@ -21,12 +29,12 @@ export async function sendEmailVerification(email: string, token: string) {
       from,
       to: [email],
       subject: "Verify your Yinstatop email",
-      text: `Verify your email address to finish creating your Yinstatop Creator account: ${link.toString()}\n\nThis link expires in 24 hours. If you did not start this signup, you can ignore this email.`,
+      text: `Verify your email address to finish setting up your Yinstatop account: ${link.toString()}\n\nThis link expires in 24 hours. If you did not start this signup, you can ignore this email.`,
     }),
     signal: AbortSignal.timeout(12_000),
     cache: "no-store",
   });
-  if (!response.ok) throw new Error("Email verification delivery failed");
+  if (!response.ok) throw Object.assign(new Error("Email verification delivery failed"), { code: `RESEND_HTTP_${response.status}` });
 }
 
 export async function sendEmailLoginCode(email: string, code: string) {

@@ -62,6 +62,7 @@ export async function createSession(user: {
 }): Promise<void> {
   const sessionToken = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
+  const jwt = await signSessionToken({ sessionToken, userId: user.id, email: user.email, role: user.role });
 
   // Store session in PostgreSQL
   await prisma.session.create({
@@ -70,14 +71,6 @@ export async function createSession(user: {
       userId: user.id,
       expiresAt,
     },
-  });
-
-  // Sign JWT containing the session reference
-  const jwt = await signSessionToken({
-    sessionToken,
-    userId: user.id,
-    email: user.email,
-    role: user.role,
   });
 
   // Set secure HTTP-only cookie

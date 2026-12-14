@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { logoutAction } from "@/app/actions/auth";
 
 export interface User {
   id: string;
@@ -66,9 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await logoutAction();
     } catch {
-      // Ignore network errors on logout
+      return;
     }
     setUserState(null);
     router.push("/login");
