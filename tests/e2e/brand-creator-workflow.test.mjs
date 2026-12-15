@@ -174,6 +174,26 @@ async function readDatabase(sql, values = []) {
   return result.rows;
 }
 
+test("native email verification form preserves the same-origin CSRF header", async () => {
+  await navigate(`/verify-email?token=${"a".repeat(64)}`);
+  // Use a malformed placeholder at submission so the handler never checks a real challenge.
+  await page.$eval('input[name="token"]', (input) => { input.value = "invalid"; });
+  await page.type("#verify-password", "invalid-test-password");
+
+  const [response] = await Promise.all([
+    page.waitForResponse((reply) => new URL(reply.url()).pathname === "/api/auth/verify-email" && reply.request().method() === "POST"),
+    page.click('form button[type="submit"]'),
+  ]);
+
+  const origin = new URL(baseUrl).origin;
+  assert.equal(response.request().headers().origin, origin);
+  assert.equal(response.request().headers().referer, `${origin}/`);
+  if (process.env.APP_URL === origin) {
+    assert.equal(response.status(), 303);
+    assert.equal(new URL(response.headers().location, baseUrl).searchParams.get("status"), "invalid");
+  }
+});
+
 test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout: 300000 }, async () => {
   const runId = randomUUID();
 
@@ -279,6 +299,9 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   assert.equal((await readDatabase('SELECT id FROM "Campaign" WHERE id = $1 AND title = $2', [campaignId, campaignTitle])).length, 1);
 
   await logout();
+  await navigate("/");
+  const publicCampaigns = await page.$$eval("#campaigns article h3", (headings) => headings.map((heading) => heading.textContent));
+  assert.ok(publicCampaigns.includes(campaignTitle), "the newly published Brand campaign should be visible to guests");
   await login(creatorEmail, creatorPassword, "CREATOR");
   const discovered = await api(`/api/creator/campaigns?search=${encodeURIComponent(campaignTitle)}`);
   assert.equal(discovered.status, 200);

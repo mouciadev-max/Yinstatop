@@ -70,7 +70,7 @@ yarn-error.log*
 
 # Private local verification artifacts and historical reports contain staging
 # account details, branch identifiers, and screenshots. Keep them out of the
-# public GitHub repository; only the deployment report is allowlisted below.
+# public GitHub repository. Reviewed public reports are allowlisted below.
 /docs/*
 !/docs/
 !/docs/independent-user-beta-deployment-report.md
@@ -80,6 +80,7 @@ yarn-error.log*
 !/docs/vercel-beta-readiness-report.md
 !/docs/production-deployment-fix-report.md
 !/docs/public-homepage-integration-report.md
+!/docs/local-authentication-verification-report.md
 
 # vercel
 .vercel

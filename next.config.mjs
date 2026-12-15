@@ -17,6 +17,12 @@ if (isolatedDistDir && !/^\.next-[a-z0-9-]+$/.test(isolatedDistDir)) {
 
 const nextConfig = {
   distDir: isolatedDistDir || ".next",
+  logging: {
+    // Authentication Server Actions receive passwords in their arguments.
+    serverFunctions: false,
+    // Email verification links contain a one-time credential in the query.
+    incomingRequests: { ignore: [/[?&]token=/] },
+  },
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   ...(tunnelHost ? {
     allowedDevOrigins: [tunnelHost],

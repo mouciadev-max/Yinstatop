@@ -1,7 +1,7 @@
 import Link from "next/link";
 import VerificationResendForm from "./VerificationResendForm";
 
-export const metadata = { title: "Verify your email — Yinstatop", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
+export const metadata = { title: "Verify your email — Yinstatop", robots: { index: false, follow: false }, referrer: "strict-origin" as const };
 export const dynamic = "force-dynamic";
 
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ token?: string | string[]; status?: string }> }) {
