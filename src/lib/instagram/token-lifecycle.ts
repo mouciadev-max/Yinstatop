@@ -21,7 +21,7 @@ export function tokenRenewalAction(input: {
     // Unified Login returns a Business Integration System User token. It is
     // normally configured not to expire. Do not send it to the fb_exchange_token
     // endpoint, which is for a different Facebook token flow.
-    return "reconnect";
+    return "none";
   }
 
   if (input.tokenType !== "INSTAGRAM_USER") return "reconnect";

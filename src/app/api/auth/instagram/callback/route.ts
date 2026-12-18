@@ -102,7 +102,10 @@ export async function GET(req: NextRequest) {
  }
  const provider = providerFromDatabase(stateRecord.authProvider);
  const code=req.nextUrl.searchParams.get("code"), config=instagramConfig(provider); if(!code||!config.configured) return NextResponse.redirect(instagramSafeRedirect(req.url, "/dashboard/creator/settings?instagram=unconfigured"));
- if (provider === "meta_unified") return handleUnifiedCallback(req, code, stateRecord.boundUserId, stateRecord.configId);
+ if (provider === "meta_unified") {
+  if (stateRecord.configId !== config.configId) return NextResponse.redirect(instagramSafeRedirect(req.url, "/dashboard/creator/settings?instagram=unconfigured"));
+  return handleUnifiedCallback(req, code, stateRecord.boundUserId, stateRecord.configId);
+ }
  try {
   const tokenRes=await fetch("https://api.instagram.com/oauth/access_token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:config.appId!,client_secret:config.appSecret!,grant_type:"authorization_code",redirect_uri:config.redirectUri!,code}),signal:AbortSignal.timeout(12000)});
   if(!tokenRes.ok) throw new Error("oauth exchange failed"); const raw=await tokenRes.json() as {access_token?:string;user_id?:string;data?:{access_token:string;user_id:string;permissions?:string}[]}; const tokenData=raw.data?.length===1 ? raw.data[0] : raw;

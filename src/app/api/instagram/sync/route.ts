@@ -15,5 +15,5 @@ export async function POST(request: NextRequest){
  if(recent?.status==="RUNNING")return NextResponse.json({error:"A synchronization is already in progress."},{status:409});
  if(recent?.status==="SUCCESS"||recent?.status==="PARTIAL")return NextResponse.json({error:"A synchronization completed recently. Try again after the 15-minute refresh interval."},{status:429});
  if(recent?.status==="FAILED"&&Date.now()-recent.startedAt.getTime()<30_000)return NextResponse.json({error:"The previous sync failed. Wait 30 seconds before retrying."},{status:429});
- const result=await syncInstagramAccount(account.id);return NextResponse.json(result,{status:result.ok?200:result.reason==="busy"?409:502});
+ const result=await syncInstagramAccount(account.id,{deadlineMs:40_000});return NextResponse.json(result,{status:result.ok?200:result.reason==="busy"?409:502});
 }

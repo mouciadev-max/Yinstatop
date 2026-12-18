@@ -89,7 +89,7 @@ export async function GET() {
       lastSyncErrorCategory: latestSync?.errorCategory ?? null,
       metrics: latestSnapshot,
       metricsFresh: Boolean(
-        (latestSync?.status === "SUCCESS" || latestSync?.status === "PARTIAL") &&
+        latestSync?.status === "SUCCESS" &&
         status === "CONNECTED" && latestSnapshot?.syncedAt &&
         Date.now() >= latestSnapshot.syncedAt.getTime() &&
         Date.now() - latestSnapshot.syncedAt.getTime() <= 7 * 86_400_000,

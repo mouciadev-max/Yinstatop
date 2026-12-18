@@ -20,8 +20,8 @@ const nextConfig = {
   logging: {
     // Authentication Server Actions receive passwords in their arguments.
     serverFunctions: false,
-    // Email verification links contain a one-time credential in the query.
-    incomingRequests: { ignore: [/[?&]token=/] },
+    // OAuth callbacks, email verification links and webhook challenges can contain credentials.
+    incomingRequests: { ignore: [/\/api\/auth\/instagram\/callback(?:\?|$)/, /\/api\/instagram\/webhook(?:\?|$)/, /[?&](?:token|code|state|access_token|hub\.verify_token)=/] },
   },
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   ...(tunnelHost ? {

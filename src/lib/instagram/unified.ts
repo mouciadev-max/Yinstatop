@@ -40,7 +40,7 @@ export async function exchangeUnifiedAuthorizationCode(code: string, fetcher: ty
   url.searchParams.set("client_secret", config.appSecret!);
   url.searchParams.set("redirect_uri", config.redirectUri!);
   url.searchParams.set("code", code);
-  const response = await fetcher(url, { signal: AbortSignal.timeout(12000), cache: "no-store" });
+  const response = await fetcher(url, { signal: AbortSignal.timeout(12000), redirect: "error", cache: "no-store" });
   const body = await response.json().catch(() => ({})) as CodeToken;
   if (!response.ok || !body.access_token) throw new UnifiedLoginError(body.error?.code === 190 ? "TOKEN_INVALID" : "UPSTREAM", "Meta authorization code exchange failed", body.error);
   return { accessToken: body.access_token, expiresIn: body.expires_in ?? 0, tokenType: body.token_type ?? "bearer" };
@@ -60,6 +60,7 @@ async function debugUnifiedToken(token: string): Promise<DebugToken["data"]> {
 }
 
 export async function getUnifiedConnection(accessToken: string): Promise<UnifiedConnection> {
+  const deadline = Date.now() + 60_000;
   const [debug, business] = await Promise.all([
     debugUnifiedToken(accessToken),
     instagramGet<{ id?: string; client_business_id?: string }>("me", accessToken, { fields: "id,client_business_id" }, "meta_unified"),
@@ -70,15 +71,22 @@ export async function getUnifiedConnection(accessToken: string): Promise<Unified
 
   const accounts: UnifiedAccount[] = [];
   let page: Page<{ id: string; username?: string }> | undefined;
+  const pages = new Set<string>();
   do {
+    const next = page?.paging?.next;
+    if (next) {
+      if (pages.has(next) || pages.size >= 20) throw new UnifiedLoginError("UPSTREAM", "Instagram account discovery pagination did not complete");
+      pages.add(next);
+    }
     page = page?.paging?.next
-      ? await instagramGet<Page<{ id: string; username?: string }>>(page.paging.next, accessToken, {}, "meta_unified")
-      : await instagramGet<Page<{ id: string; username?: string }>>("me/assigned_instagram_accounts", accessToken, { fields: "id,username" }, "meta_unified");
+      ? await instagramGet<Page<{ id: string; username?: string }>>(page.paging.next, accessToken, {}, "meta_unified", "assigned_accounts", deadline)
+      : await instagramGet<Page<{ id: string; username?: string }>>("me/assigned_instagram_accounts", accessToken, { fields: "id,username" }, "meta_unified", "assigned_accounts", deadline);
     for (const asset of page.data ?? []) {
       if (!asset.id || accounts.some((account) => account.id === asset.id)) continue;
       const profile = await instagramGet<Omit<InstagramProfile, "account_type">>(asset.id, accessToken, {
         fields: "id,username,name,biography,profile_picture_url,followers_count,follows_count,media_count",
-      }, "meta_unified");
+      }, "meta_unified", "assigned_profile", deadline);
+      if (profile.id !== asset.id || !(profile.username ?? asset.username)) continue;
       accounts.push({ ...profile, username: profile.username ?? asset.username ?? "", account_type: "PROFESSIONAL" });
       if (accounts.length >= 100) break;
     }

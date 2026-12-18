@@ -60,7 +60,8 @@ export default function InstagramOAuthLink({ className, children }: { className:
         const path = current.location.pathname;
         // Keep account selection and email-verification onboarding interactive in the popup.
         if (path === "/instagram/select-account" || path === "/verify-email") return;
-        if (path === "/api/auth/instagram") return;
+        // Do not close a callback that is still exchanging or persisting its code.
+        if (path === "/api/auth/instagram" || path.startsWith("/api/auth/instagram/")) return;
         const destination = `${current.location.pathname}${current.location.search}${current.location.hash}`;
         window.clearInterval(timerRef.current!);
         timerRef.current = null;

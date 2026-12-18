@@ -54,9 +54,9 @@ export async function instagramGet<T>(path: string, token: string, params: Recor
   if (!config.configured) throw new InstagramApiError("NOT_CONFIGURED", "Instagram integration is not configured");
   const host = graphHost(config.provider);
   const url = path.startsWith("https://") ? new URL(path) : new URL(`https://${host}/v${config.version}/${path.replace(/^\//, "")}`);
-  if (url.hostname !== host || !url.pathname.startsWith(`/v${config.version}/`)) throw new InstagramApiError("UPSTREAM", "Unexpected Instagram API host or version");
-  if (!url.searchParams.has("access_token")) url.searchParams.set("access_token", token);
+  if (url.origin !== `https://${host}` || url.username || url.password || !url.pathname.startsWith(`/v${config.version}/`)) throw new InstagramApiError("UPSTREAM", "Unexpected Instagram API origin or version");
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+  url.searchParams.set("access_token", token);
   let lastError: unknown;
   const endpoint = safeEndpoint(path, diagnosticName);
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -64,13 +64,15 @@ export async function instagramGet<T>(path: string, token: string, params: Recor
     try {
       const remainingMs = deadlineAtMs === undefined ? Infinity : deadlineAtMs - Date.now();
       if (remainingMs <= 0) throw new InstagramApiError("TIMEOUT", "Instagram synchronization deadline exceeded");
-      const response = await fetch(url, { signal: AbortSignal.timeout(Math.max(1, Math.min(instagramRequestTimeoutMs(), remainingMs))), cache: "no-store" });
-      const body = await response.json().catch(() => ({})) as MetaErrorBody;
+      const response = await fetch(url, { signal: AbortSignal.timeout(Math.max(1, Math.min(instagramRequestTimeoutMs(), remainingMs))), redirect: "error", cache: "no-store" });
+      const body = await response.json().catch(() => null) as MetaErrorBody | null;
       if (!response.ok) {
-        const kind = category(response.status, body);
-        const error = new InstagramApiError(kind, body.error?.message ?? "Instagram API request failed", Number(response.headers.get("retry-after")) || undefined, body.error);
+        const kind = category(response.status, body ?? {});
+        const retryHeader = response.headers.get("retry-after");
+        const delay = retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : retryHeader ? Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000) : 0;
+        const error = new InstagramApiError(kind, "Instagram API request failed", Number.isFinite(delay) && delay > 0 ? delay : undefined, body?.error);
         endpointDiagnostic(endpoint, attempt, Date.now() - startedAt, { outcome: "http_error", status: response.status, category: kind, metaCode: error.metaCode, metaSubcode: error.metaSubcode });
-        if (!retryable.has(kind) || attempt === MAX_ATTEMPTS) throw error;
+        if (!retryable.has(kind) || attempt === MAX_ATTEMPTS || (kind === "UPSTREAM" && response.status < 500 && response.status !== 408 && ![1, 2].includes(body?.error?.code ?? 0))) throw error;
         if (kind === "RATE_LIMITED" && error.retryAfterSeconds && error.retryAfterSeconds > MAX_RATE_LIMIT_WAIT_SECONDS) throw error;
         lastError = error;
         const retryDelayMs = kind === "RATE_LIMITED" && error.retryAfterSeconds
@@ -80,13 +82,12 @@ export async function instagramGet<T>(path: string, token: string, params: Recor
         await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
         continue;
       }
+      if (!body || typeof body !== "object" || Array.isArray(body) || body.error) throw new InstagramApiError("UPSTREAM", "Invalid Instagram response");
       endpointDiagnostic(endpoint, attempt, Date.now() - startedAt, { outcome: "success", status: response.status });
       return body as T;
     } catch (error) {
-      if (error instanceof InstagramApiError) {
-        if (!retryable.has(error.category) || attempt === MAX_ATTEMPTS) throw error;
-        lastError = error;
-      } else {
+      if (error instanceof InstagramApiError) throw error;
+      else {
         const kind = transportCategory(error);
         endpointDiagnostic(endpoint, attempt, Date.now() - startedAt, { outcome: "transport_error", category: kind, errorName: error instanceof Error ? error.name : "UnknownError" });
         const mapped = new InstagramApiError(kind, kind === "TIMEOUT" ? "Instagram API request timed out" : kind === "CANCELLED" ? "Instagram API request was cancelled" : "Instagram API transport failed");
@@ -116,14 +117,21 @@ export async function getProfile(token: string, accountId?: string, provider?: I
 export async function getMedia(token: string, limit = 50, accountId?: string, provider?: InstagramAuthProvider, deadlineAtMs?: number) {
   const selected = provider ?? instagramConfig().provider;
   const path = selected === "meta_unified" ? `${accountId}/media` : "me/media";
-  return instagramGet<Page<InstagramMedia>>(path, token, { fields: "id,media_type,caption,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url", limit: String(Math.min(Math.max(limit, 1), 100)) }, selected, "media_list", deadlineAtMs);
+  return instagramGet<Page<InstagramMedia>>(path, token, { fields: "id,media_type,caption,permalink,timestamp,like_count,comments_count", limit: String(Math.min(Math.max(limit, 1), 100)) }, selected, "media_list", deadlineAtMs);
 }
 export async function getAllMedia(token: string, maxItems = 100, accountId?: string, provider?: InstagramAuthProvider, deadlineAtMs?: number) {
   const selected = provider ?? instagramConfig().provider;
-  const items: InstagramMedia[] = []; let page: Page<InstagramMedia> | undefined;
-  do { page = page?.paging?.next ? await instagramGet<Page<InstagramMedia>>(page.paging.next, token, {}, selected, "media_page", deadlineAtMs) : await getMedia(token, Math.min(100, maxItems - items.length), accountId, selected, deadlineAtMs); items.push(...(page.data ?? [])); }
-  while (page.paging?.next && items.length < maxItems);
-  return items.slice(0, maxItems);
+  const items = new Map<string, InstagramMedia>();
+  const pages = new Set<string>();
+  let page = await getMedia(token, Math.min(100, maxItems), accountId, selected, deadlineAtMs);
+  for (;;) {
+    for (const item of page.data ?? []) if (item.id) items.set(item.id, item);
+    const next = page.paging?.next;
+    if (!next || items.size >= maxItems) return [...items.values()].slice(0, maxItems);
+    if (pages.has(next) || pages.size >= 20) throw new InstagramApiError("UPSTREAM", "Instagram media pagination did not complete");
+    pages.add(next);
+    page = await instagramGet<Page<InstagramMedia>>(next, token, {}, selected, "media_page", deadlineAtMs);
+  }
 }
 export type InstagramInsight = { name: string; period?: string; values?: { value: number; end_time?: string }[]; total_value?: { value: number } };
 export async function getAccountInsights(token: string, accountId: string, provider?: InstagramAuthProvider, deadlineAtMs?: number) {

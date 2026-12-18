@@ -1,3 +1,5 @@
+import { configuredApplicationOrigin } from "../app-origin";
+
 export const INSTAGRAM_LOGIN_SCOPES = ["instagram_business_basic", "instagram_business_manage_insights"] as const;
 export const META_UNIFIED_REQUIRED_SCOPES = ["instagram_basic", "instagram_manage_insights"] as const;
 
@@ -36,14 +38,14 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
   let validRedirect = false;
   let validAppUrl = false;
   try {
-    const origin = configuredApplicationOrigin({ APP_URL: appUrl, NODE_ENV: process.env.NODE_ENV, YINSTATOP_STAGING_MODE: process.env.YINSTATOP_STAGING_MODE });
+    const origin = configuredApplicationOrigin();
     validAppUrl = Boolean(origin);
     const url = new URL(redirectUri ?? "");
-    validRedirect = validAppUrl && url.pathname === "/api/auth/instagram/callback" && url.origin === origin?.origin;
+    validRedirect = validAppUrl && url.pathname === "/api/auth/instagram/callback" && url.origin === origin?.origin && !url.username && !url.password && !url.search && !url.hash;
   } catch { validRedirect = false; }
   const validAppId = Boolean(appId && /^\d+$/.test(appId));
   const validVersion = Boolean(normalizedVersion && /^\d+\.\d+$/.test(normalizedVersion));
-  const configured = Boolean(providerValid && validAppId && appSecret && validRedirect && validVersion && validKey && (!unified || (configId && /^\d+$/.test(configId))));
+  const configured = Boolean(process.env.YINSTATOP_LOCAL_ONLY !== "1" && providerValid && validAppId && appSecret && validRedirect && validVersion && validKey && (!unified || (configId && /^\d+$/.test(configId))));
   return {
     provider,
     appId,
@@ -56,4 +58,3 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
     configured,
   };
 }
-import { configuredApplicationOrigin } from "../app-origin";

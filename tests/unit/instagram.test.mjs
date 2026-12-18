@@ -190,6 +190,7 @@ test("Meta signed requests are verified before account deletion callbacks use th
   const signed = `${signature}.${payload}`;
   assert.equal(parseInstagramSignedRequest(signed, secret)?.user_id, "app-scoped-instagram-id");
   assert.equal(parseInstagramSignedRequest(signed, "wrong-secret"), null);
+  assert.equal(parseInstagramSignedRequest(`${signature}=.${payload}`, secret), null);
   assert.equal(parseInstagramSignedRequest(`${signature}.${payload}x`, secret), null);
 });
 
@@ -255,6 +256,23 @@ test("Meta Unified Login uses Facebook Login for Business config and exact callb
   assert.equal(url.searchParams.get("display"), "popup");
 }));
 
+test("Meta OAuth configuration uses the exact trusted Vercel Preview callback", async () => withMetaEnv(() => {
+  const names = ["VERCEL", "VERCEL_ENV", "VERCEL_BRANCH_URL", "VERCEL_URL", "YINSTATOP_LOCAL_ONLY"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  try {
+    Object.assign(process.env, { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch-preview.vercel.app", VERCEL_URL: "deployment-preview.vercel.app" });
+    process.env.INSTAGRAM_REDIRECT_URI = "https://branch-preview.vercel.app/api/auth/instagram/callback";
+    assert.equal(instagramConfig().configured, true);
+    process.env.INSTAGRAM_REDIRECT_URI += "?unexpected=true";
+    assert.equal(instagramConfig().configured, false);
+    process.env.INSTAGRAM_REDIRECT_URI = "https://evil.example/api/auth/instagram/callback";
+    assert.equal(instagramConfig().configured, false);
+    process.env.YINSTATOP_LOCAL_ONLY = "1";
+    process.env.INSTAGRAM_REDIRECT_URI = "https://branch-preview.vercel.app/api/auth/instagram/callback";
+    assert.equal(instagramConfig().configured, false);
+  } finally { for (const name of names) { if (previous[name] === undefined) delete process.env[name]; else process.env[name] = previous[name]; } }
+}));
+
 test("Instagram Login uses Instagram's authorization endpoint without Meta Business config", () => {
   const names = ["INSTAGRAM_AUTH_PROVIDER", "INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET", "INSTAGRAM_API_VERSION", "INSTAGRAM_REDIRECT_URI", "INSTAGRAM_TOKEN_ENCRYPTION_KEY", "APP_URL"];
   const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
@@ -290,6 +308,38 @@ test("Instagram request timeout configuration is bounded and defaults safely", (
   assert.equal(instagramRequestTimeoutMs("999999"), 12_000);
   assert.equal(instagramRequestTimeoutMs("not-a-number"), 12_000);
 });
+
+test("Instagram paging URLs cannot switch Graph origins or credentials", async () => withMetaEnv(async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url, options) => {
+    calls++;
+    assert.equal(url.searchParams.get("access_token"), "owned-token");
+    assert.equal(options.redirect, "error");
+    return Response.json({ data: [] });
+  };
+  try {
+    await instagramGet("https://graph.facebook.com/v27.0/123/media?access_token=other-token&after=page", "owned-token", {}, "meta_unified");
+    for (const url of ["https://graph.facebook.com:444/v27.0/media", "https://evil.example/v27.0/media", "https://user:pass@graph.facebook.com/v27.0/media", "https://graph.facebook.com/v26.0/media"]) {
+      await assert.rejects(instagramGet(url, "owned-token", {}, "meta_unified"), { category: "UPSTREAM" });
+    }
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+}));
+
+test("Instagram avoids retrying unsupported requests and prolonged rate limits", async () => withMetaEnv(async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => { calls++; return Response.json({ error: { code: 100 } }, { status: 400 }); };
+    await assert.rejects(instagramGet("me/insights", "test-token"), { category: "UPSTREAM" });
+    assert.equal(calls, 1);
+    calls = 0;
+    globalThis.fetch = async () => { calls++; return Response.json({ error: { code: 4 } }, { status: 429, headers: { "Retry-After": "120" } }); };
+    await assert.rejects(instagramGet("me/insights", "test-token"), { category: "RATE_LIMITED", retryAfterSeconds: 120 });
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+}));
 
 test("Instagram distinguishes transport failures from real request deadline aborts", async () => withMetaEnv(async () => {
   const originalFetch = globalThis.fetch;
@@ -610,7 +660,7 @@ test("Unified Login business-integration system-user tokens never use the Instag
   assert.equal(tokenRenewalAction({
     provider: "meta_unified", tokenType: "BUSINESS_INTEGRATION_SYSTEM_USER",
     expiresAt: new Date(now + 6 * 86400_000), issuedAt: new Date(now - 2 * 86400_000), now,
-  }), "reconnect");
+  }), "none");
   assert.equal(tokenRenewalAction({
     provider: "meta_unified", tokenType: "BUSINESS_INTEGRATION_SYSTEM_USER",
     expiresAt: null, issuedAt: new Date(now - 30 * 86400_000), now,

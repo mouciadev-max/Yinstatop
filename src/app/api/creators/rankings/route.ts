@@ -55,18 +55,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: `Invalid sort. Use one of: ${validSorts.join(", ")}` }, { status: 400 });
     }
 
+    const activeInstagram = { platform: "INSTAGRAM", status: "CONNECTED" as const, OR: [{ tokenExpiresAt: null }, { tokenExpiresAt: { gt: new Date() } }] };
     const where: Record<string, unknown> = {
       user: { role: "CREATOR" },
-      socialAccounts: { some: { platform: "INSTAGRAM", status: "CONNECTED" } },
+      socialAccounts: { some: activeInstagram },
     };
     // Brand and public discovery only includes Creators who opted into metric sharing.
     // A Creator can always see their own connected profile, even when it is private.
     if (viewer?.role !== "CREATOR") {
-      where.socialAccounts = { some: { platform: "INSTAGRAM", status: "CONNECTED", shareInsightsWithBrands: true } };
+      where.socialAccounts = { some: { ...activeInstagram, shareInsightsWithBrands: true } };
     } else {
       where.AND = [{ OR: [
         { userId: viewer.id },
-        { socialAccounts: { some: { platform: "INSTAGRAM", status: "CONNECTED", shareInsightsWithBrands: true } } },
+        { socialAccounts: { some: { ...activeInstagram, shareInsightsWithBrands: true } } },
       ] }];
     }
     if (niche && niche !== NICHE_ALL) where.niche = niche;
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         user: { select: { id: true, name: true } },
-        socialAccounts: { where: { platform: "INSTAGRAM", status: "CONNECTED" }, select: { shareInsightsWithBrands: true } },
+        socialAccounts: { where: activeInstagram, select: { shareInsightsWithBrands: true } },
         rankings: { where: { calculatedAt: latestRankingRun?.calculatedAt ?? new Date(0) }, take: 1 },
       },
       orderBy: [{ followers: "desc" }, { username: "asc" }],
