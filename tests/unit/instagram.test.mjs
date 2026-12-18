@@ -712,13 +712,14 @@ test("Meta webhook accepts only JSON object events with an entry array", () => {
 });
 
 test("staging verification mail cannot target anyone outside its one-address allowlist", async () => {
-  const names = ["YINSTATOP_STAGING_MODE", "STAGING_EMAIL_ALLOWLIST", "RESEND_API_KEY", "AUTH_FROM_EMAIL", "APP_URL"];
+  const names = ["YINSTATOP_STAGING_MODE", "STAGING_EMAIL_ALLOWLIST", "EMAIL_PROVIDER", "RESEND_API_KEY", "AUTH_FROM_EMAIL", "APP_URL"];
   const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   const previousFetch = globalThis.fetch;
   let calls = 0;
   let sentTo;
   process.env.YINSTATOP_STAGING_MODE = "1";
   process.env.STAGING_EMAIL_ALLOWLIST = "creator-test@example.com";
+  process.env.EMAIL_PROVIDER = "resend";
   process.env.RESEND_API_KEY = "controlled-resend-test-key";
   process.env.AUTH_FROM_EMAIL = "onboarding@resend.dev";
   process.env.APP_URL = "https://staging.example.test";

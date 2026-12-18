@@ -126,6 +126,8 @@ Object.assign(childEnv, staging, {
   BACKUP_DATABASE_URL: "",
   RESTORE_DATABASE_URL: "",
   APP_URL: staging.APP_URL,
+  EMAIL_PROVIDER: "resend",
+  BREVO_API_KEY: "",
   INSTAGRAM_SYNC_SECRET: "",
   YINSTATOP_STAGING_MODE: "1",
   YINSTATOP_LOCAL_ONLY: localOnly ? "1" : "",

@@ -1,9 +1,20 @@
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 type AppOriginEnvironment = { APP_URL?: string; NODE_ENV?: string; YINSTATOP_STAGING_MODE?: string; YINSTATOP_LOCAL_ONLY?: string; [key: string]: string | undefined };
 
+function vercelPreviewOrigins(env: AppOriginEnvironment): URL[] {
+  if (env.VERCEL !== "1" || env.VERCEL_ENV !== "preview") return [];
+  return [env.VERCEL_BRANCH_URL, env.VERCEL_URL].flatMap((hostname) => {
+    if (!hostname || !/^[a-z0-9][a-z0-9-]*\.vercel\.app$/i.test(hostname)) return [];
+    return [new URL(`https://${hostname}`)];
+  });
+}
+
 /** Return the validated canonical application origin, or null when not configured. */
 export function configuredApplicationOrigin(env: AppOriginEnvironment = process.env): URL | null {
   const raw = env.APP_URL?.trim();
+  const previewOrigins = vercelPreviewOrigins(env);
+  // A production APP_URL shared with Preview must not send login links to production.
+  if (previewOrigins.length) return previewOrigins.find((origin) => origin.origin === raw || `${origin.origin}/` === raw) ?? previewOrigins[0];
   if (!raw) return null;
 
   let origin: URL;
@@ -36,6 +47,15 @@ export function configuredApplicationOrigin(env: AppOriginEnvironment = process.
  * only for direct local HTTP development; forwarded headers are never trusted.
  */
 export function applicationOrigin(requestUrl?: string, env: AppOriginEnvironment = process.env): URL {
+  const previewOrigins = vercelPreviewOrigins(env);
+  if (requestUrl && previewOrigins.length) {
+    // Choose the actual preview alias only when Vercel explicitly identifies it for this deployment.
+    try {
+      const requestOrigin = new URL(requestUrl).origin;
+      const preview = previewOrigins.find((origin) => origin.origin === requestOrigin);
+      if (preview) return preview;
+    } catch { /* Fall back to the configured origin. */ }
+  }
   const configured = configuredApplicationOrigin(env);
   if (configured) return configured;
 

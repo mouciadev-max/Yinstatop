@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hasSameOrigin } from "@/lib/auth/csrf";
 import { normalizeEmail, isValidEmail } from "@/lib/auth/validation";
-import { hasEmailDeliveryConfiguration, sendEmailLoginCode } from "@/lib/auth/email";
+import { hasEmailDeliveryConfiguration, isEmailOtpEnabled, sendEmailLoginCode } from "@/lib/auth/email";
 import { consumeOtpRateLimit, requestIp } from "@/lib/auth/email-otp";
 import { logAuthActionFailure } from "@/lib/auth/diagnostics";
 import { EMAIL_OTP_RESEND_COOLDOWN_MS, EMAIL_OTP_TTL_MS, generateEmailOtp, isEmailOtpResendReady, makeEmailOtpMac } from "@/lib/auth/email-otp-crypto";
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const email = normalizeEmail(typeof body?.email === "string" ? body.email : "");
   if (!isValidEmail(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
-  if (!hasEmailDeliveryConfiguration() || !process.env.AUTH_SECRET || (process.env.YINSTATOP_STAGING_MODE !== "1" && process.env.EMAIL_OTP_ENABLED !== "1")) {
+  if (!hasEmailDeliveryConfiguration() || !process.env.AUTH_SECRET || !isEmailOtpEnabled()) {
     return NextResponse.json({ error: "Email sign-in is temporarily unavailable." }, { status: 503 });
   }
   const response = NextResponse.json(generic);
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     }, { isolationLevel: "Serializable" });
     if (!created) return response;
     phase = "delivery";
-    await sendEmailLoginCode(email, code);
+    await sendEmailLoginCode(email, code, id);
   } catch (error) {
     logAuthActionFailure("email_code_request", phase, error);
     if (phase !== "delivery" && !(error && typeof error === "object" && "code" in error && error.code === "P2034")) {

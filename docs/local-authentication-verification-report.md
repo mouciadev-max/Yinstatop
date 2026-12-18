@@ -40,3 +40,36 @@ The running app is available at <http://127.0.0.1:3131>. The existing verified C
 For protected Vercel deployment, select this feature branch and the reviewed commit. Set `APP_URL` to the deployment’s exact HTTPS origin, use the isolated Neon beta connection and beta-specific `AUTH_SECRET`, and keep Deployment Protection enabled. Configure `RESEND_API_KEY`, `AUTH_FROM_EMAIL`, and `EMAIL_OTP_ENABLED=1` for the protected environment when the sender is ready. Keep scheduled Instagram synchronization disabled.
 
 Brand email delivery was exercised through isolated capture. `onboarding@resend.dev` supports a real test to the registered Resend address. Independent testers require an app sender on a verified Resend domain. Live Meta authorization requires its registered public HTTPS callback and consent, so it remains untested in the loopback environment. [Resend testing sender restrictions](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+
+## Brevo integration and Preview origin update (18 December 2026)
+
+The transactional email service now selects Brevo or Resend through `EMAIL_PROVIDER`. Brevo uses its server-only API key, verified sender configuration, and a stable idempotency UUID for each verification or OTP challenge. Existing database-backed cooldowns, verification expiry, single-use protection, and sessions remain in place. A transport timeout leaves acceptance uncertain, so the application waits for an explicit resend instead of automatically submitting the message to either provider again. The application records only the provider and acceptance outcome, with delivery tracked separately through Brevo transactional logs.
+
+The protected Preview now recognizes the actual deployment and branch HTTPS origins supplied by Vercel. The production origin is still required for production requests. Local-only testing uses `http://127.0.0.1:3131`. The preview request check compares the request origin against the exact trusted deployment identities and rejects unrelated origins.
+
+Configure these server variables in the Vercel Preview environment for this branch:
+
+| Variable | Value |
+| --- | --- |
+| `EMAIL_PROVIDER` | `brevo` |
+| `BREVO_API_KEY` | Existing restricted transactional API key in the ignored beta environment |
+| `BREVO_SENDER_EMAIL` | The verified Brevo sender address |
+| `BREVO_SENDER_NAME` | `Yinstatop` |
+| `EMAIL_OTP_ENABLED` | `true` (the existing `1` format also works) |
+| `APP_URL` | Exact Preview branch HTTPS origin |
+
+The Vercel beta import file uses the Preview URL, and the local beta file uses the loopback origin. Enable Vercel's system environment variables so deployment and branch URLs are available. Keep Deployment Protection active and use the verified beta database. The original production domain remains the canonical origin for production. [Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables)
+
+The free Gmail sender may appear under a different sender domain because Brevo rewrites free-address senders. The provider's delivery event indicates recipient-mail-server acceptance. Inbox or spam placement requires the recipient's confirmation. [Brevo sender requirements](https://help.brevo.com/hc/en-us/articles/14925263522578-Comply-with-Gmail-Yahoo-and-Microsoft-s-requirements-for-email-senders)
+
+### Live beta verification results
+
+All five authorized transactional messages received HTTP 201 from Brevo and a delivery event. The existing Creator received one OTP. The two Gmail aliases each received one signup verification link and one OTP. The provider message logs contained exactly these messages, and the verified beta database contains all three distinct accounts, the corresponding Creator or Brand profiles, and consumed login challenges. The existing Creator was preserved. Both new accounts passed duplicate-email rejection, verification, password sign-in, OTP sign-in, dashboard access, logout, and role protection in Chrome. Creator onboarding allowed Skip. The verified Brand published a campaign visible on the guest homepage, which was returned to draft after the test.
+
+The delivery log reported a sender under `brevosend.com`, confirming the free Gmail sender rewrite. The recipient confirmed that messages for both aliases arrived in the Inbox. The aliases share the registered Gmail mailbox, so delivery to a separate mailbox remains untested. Live Instagram authorization still requires its existing public HTTPS callback and consent. Password recovery and other outbound notification email workflows are absent from the current application.
+
+The newly built production application accepted the configured Preview origin and returned HTTP 400 for deliberately invalid email input. Production and unrelated origins returned HTTP 403 in that Preview simulation. The existing hosted Preview returned HTTP 401 through Vercel Deployment Protection, so post-deployment testing requires an authorized Preview browser session.
+
+The isolated production authentication suite also simulated a Brevo HTTP 503 during new Creator signup. The pending account remained recoverable, the resend form sent a replacement challenge, verification succeeded, and the OTP expiry, replay, concurrent verification and ranking-consent checks passed. The capture transport prevented real outbound emails during this test.
+
+All 66 unit tests passed, along with TypeScript, targeted ESLint, Prisma validation on the disposable database, and the production build. The dependency audit identified a newly published moderate `semver` advisory. The two affected development-only lockfile entries were updated to the patched versions 6.3.2 and 7.8.6. The audit then reported zero vulnerabilities. [GitHub advisory](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)

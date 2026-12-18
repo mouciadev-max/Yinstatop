@@ -47,7 +47,11 @@ if (provider === "meta_unified") {
   if (!webhookTokenValid) failed = true;
 }
 
-for (const name of ["RESEND_API_KEY", "AUTH_FROM_EMAIL"]) {
+const emailProvider = (value("EMAIL_PROVIDER") || "resend").trim().toLowerCase();
+const emailVars = emailProvider === "brevo" ? ["BREVO_API_KEY", "BREVO_SENDER_EMAIL", "BREVO_SENDER_NAME"] : ["RESEND_API_KEY", "AUTH_FROM_EMAIL"];
+console.log(`${["brevo", "resend"].includes(emailProvider) ? "[ok]" : "[invalid]"} EMAIL_PROVIDER`);
+if (!["brevo", "resend"].includes(emailProvider)) failed = true;
+for (const name of emailVars) {
   const present = Boolean(value(name).trim());
   console.log(`${present ? "[ok]" : "[missing for verified-email Creator onboarding]"} ${name}`);
 }
@@ -75,10 +79,11 @@ if (!appUrlValid) failed = true;
 console.log(`${redirectValid ? "[ok]" : "[invalid]"} APP_URL origin must match INSTAGRAM_REDIRECT_URI`);
 if (!redirectValid) failed = true;
 
-const sender = value("AUTH_FROM_EMAIL").trim();
+const senderName = emailProvider === "brevo" ? "BREVO_SENDER_EMAIL" : "AUTH_FROM_EMAIL";
+const sender = value(senderName).trim();
 const senderAddress = sender.match(/<([^<>]+)>/)?.[1] ?? sender;
 const senderValid = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(senderAddress);
-console.log(`${sender ? senderValid ? "[ok]" : "[invalid]" : "[missing for verified-email Creator onboarding]"} AUTH_FROM_EMAIL sender syntax`);
+console.log(`${sender ? senderValid ? "[ok]" : "[invalid]" : "[missing for verified-email Creator onboarding]"} ${senderName} sender syntax`);
 
 if (value("YINSTATOP_STAGING_MODE") === "1") {
   const recipient = value("STAGING_EMAIL_ALLOWLIST").trim();
