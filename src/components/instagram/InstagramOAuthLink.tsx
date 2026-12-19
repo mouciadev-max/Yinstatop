@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 
 const AUTH_PATH = "/api/auth/instagram";
 const POLL_MS = 500;
@@ -9,7 +8,6 @@ const POPUP_TIMEOUT_MS = 5 * 60_000;
 
 /** Opens Meta from a user gesture and hands the completed same-origin result back to this tab. */
 export default function InstagramOAuthLink({ className, children }: { className: string; children: React.ReactNode }) {
-  const router = useRouter();
   const popupRef = useRef<Window | null>(null);
   const timerRef = useRef<number | null>(null);
   const [status, setStatus] = useState("");
@@ -62,12 +60,15 @@ export default function InstagramOAuthLink({ className, children }: { className:
         if (path === "/instagram/select-account" || path === "/verify-email") return;
         // Do not close a callback that is still exchanging or persisting its code.
         if (path === "/api/auth/instagram" || path.startsWith("/api/auth/instagram/")) return;
-        const destination = `${current.location.pathname}${current.location.search}${current.location.hash}`;
+        if (!["/dashboard/creator/settings", "/login", "/dashboard/brand"].includes(path)) return;
+        const destination = current.location.href;
         window.clearInterval(timerRef.current!);
         timerRef.current = null;
         current.close();
         popupRef.current = null;
-        router.push(destination);
+        // A full same-origin navigation reloads the persisted connection even if
+        // Settings was already open with exactly the same callback outcome.
+        window.location.assign(destination);
       } catch {
         // Cross-origin access is expected while Meta owns the popup.
       }

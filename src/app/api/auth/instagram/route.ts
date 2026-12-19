@@ -10,6 +10,7 @@ import { canStartInstagramFlow } from "@/lib/instagram/authorization";
 import { logInstagramOAuthFailure } from "@/lib/instagram/diagnostics";
 import { instagramSafeRedirect } from "@/lib/instagram/redirect";
 import { applicationOrigin } from "@/lib/app-origin";
+import { verifyInstagramPreviewDatabase } from "@/lib/instagram/preview-database";
 export const runtime = "nodejs";
 const stateCookieName = process.env.NODE_ENV === "production" ? "__Host-yinstatop_instagram_state" : "instagram_oauth_state";
 export async function GET(request: Request) {
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.redirect(instagramSafeRedirect(request.url, "/login?instagram=sign_in_required"));
   if (!canStartInstagramFlow(user.role)) return NextResponse.json({ error: "Creator account required" }, { status: 403 });
   if (!provider || !config?.configured) return NextResponse.redirect(instagramSafeRedirect(request.url, "/dashboard/creator/settings?instagram=unconfigured"));
+  if (!await verifyInstagramPreviewDatabase()) return NextResponse.redirect(instagramSafeRedirect(request.url, "/dashboard/creator/settings?instagram=preview_database"));
   const state = createState(); const jar = await cookies();
   try { await saveOAuthState(state, user.id, new Date(), provider, config.configId); }
   catch (error) {

@@ -25,6 +25,8 @@ import { logAuthActionFailure } from "../../src/lib/auth/diagnostics.ts";
 import { dashboardForRole, roleSafeDashboardRedirect } from "../../src/lib/auth/authorization.ts";
 import { normalizeManualInstagramUrl, manualInstagramUsername, parseManualInstagramEntry } from "../../src/lib/instagram/manual-profile.ts";
 import { initialInstagramSyncOutcome } from "../../src/lib/instagram/initial-sync.ts";
+import { instagramConnectionNotice } from "../../src/lib/instagram/connection-notice.ts";
+import { expectedPreviewDatabase, matchesPreviewDatabase } from "../../src/lib/instagram/preview-database-identity.ts";
 import { safeCreatorOnboardingDestination } from "../../src/lib/instagram/onboarding.ts";
 import { isVerifiedInstagramMetricSource, VERIFIED_INSTAGRAM_METRIC_SOURCES } from "../../src/lib/ranking/eligibility.ts";
 import { evaluateCreatorCampaignEligibility } from "../../src/lib/campaign/eligibility.ts";
@@ -38,6 +40,30 @@ test("partial Instagram sync updates omit unavailable metrics but preserve valid
     likes: 15,
     syncedAt: new Date(0),
   });
+});
+
+test("Instagram callback notices require persisted connection status and explain failures", () => {
+  assert.equal(instagramConnectionNotice("connected"), null);
+  assert.match(instagramConnectionNotice("connected", null), /no linked account/);
+  assert.match(instagramConnectionNotice("connected", "CONNECTED"), /synchronization completed/);
+  assert.match(instagramConnectionNotice("connected", "REAUTH_REQUIRED"), /authorization again/);
+  assert.match(instagramConnectionNotice("permissions_required"), /required permissions/);
+  assert.match(instagramConnectionNotice("no_accounts"), /no eligible Instagram accounts/);
+  assert.equal(instagramConnectionNotice("__proto__"), null);
+});
+
+test("Instagram Preview database identity fails closed on missing and mismatched Neon settings", () => {
+  const preview = { VERCEL: "1", VERCEL_ENV: "preview" };
+  assert.equal(expectedPreviewDatabase({}), undefined);
+  assert.equal(expectedPreviewDatabase({ VERCEL: "1", VERCEL_ENV: "production" }), undefined);
+  assert.equal(expectedPreviewDatabase(preview), null);
+  const expected = expectedPreviewDatabase({ ...preview, NEON_BETA_BRANCH_ID: "br-beta-example", NEON_BETA_PROJECT_ID: "example-project-123" });
+  assert.deepEqual(expected, { database: "neondb", branch: "br-beta-example", project: "example-project-123" });
+  assert.equal(matchesPreviewDatabase(expected, expected), true);
+  assert.equal(matchesPreviewDatabase(expected, { ...expected, branch: "br-other-example" }), false);
+  assert.equal(matchesPreviewDatabase(expected, { ...expected, project: null }), false);
+  assert.equal(matchesPreviewDatabase(expected, { ...expected, database: "otherdb" }), false);
+  assert.equal(matchesPreviewDatabase(expected, undefined), false);
 });
 
 test("manual Instagram profiles normalize handles and links without implying verification", () => {

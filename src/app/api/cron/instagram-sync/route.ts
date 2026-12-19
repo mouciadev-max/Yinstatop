@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { instagramConfig } from "@/lib/instagram/config";
 import { syncInstagramAccount } from "@/lib/instagram/sync";
 import { recalculateCreatorRankings } from "@/lib/ranking/service";
+import { PREVIEW_DATABASE_ERROR, verifyInstagramPreviewDatabase } from "@/lib/instagram/preview-database";
 export const runtime="nodejs";
 export const maxDuration=120;
 async function run(request:NextRequest){
@@ -11,6 +12,7 @@ async function run(request:NextRequest){
  const expected=Buffer.from(secret??""),provided=Buffer.from(supplied);
  if(!expected.length||expected.length!==provided.length||!timingSafeEqual(expected,provided))return NextResponse.json({error:"Unauthorized"},{status:401});
  if(!instagramConfig().configured)return NextResponse.json({error:"Instagram integration is not configured"},{status:503});
+ if(!await verifyInstagramPreviewDatabase())return NextResponse.json({error:PREVIEW_DATABASE_ERROR},{status:503});
  const lockNow=new Date();const acquired=await prisma.socialSyncJobLock.updateMany({where:{id:"instagram-daily",lockedAt:{lt:new Date(Date.now()-30*60_000)}},data:{lockedAt:lockNow}});if(!acquired.count)return NextResponse.json({error:"Instagram synchronization job is already running"},{status:409});
  try {
  const cutoff=new Date(Date.now()-23*3600_000);const accounts=await prisma.socialAccount.findMany({where:{status:"CONNECTED",platform:"INSTAGRAM",OR:[{lastSuccessfulSyncAt:null},{lastSuccessfulSyncAt:{lt:cutoff}}]},orderBy:{lastSuccessfulSyncAt:"asc"},take:10,select:{id:true}});

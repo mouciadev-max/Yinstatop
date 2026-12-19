@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { instagramConfig } from "@/lib/instagram/config";
 import { effectiveInstagramStatus } from "@/lib/instagram/status";
 import { manualInstagramUsername } from "@/lib/instagram/manual-profile";
+import { PREVIEW_DATABASE_ERROR, verifyInstagramPreviewDatabase } from "@/lib/instagram/preview-database";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (user.role !== "CREATOR") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!await verifyInstagramPreviewDatabase()) return NextResponse.json({ error: PREVIEW_DATABASE_ERROR }, { status: 503 });
 
   const creator = await prisma.creatorProfile.findUnique({
     where: { userId: user.id },

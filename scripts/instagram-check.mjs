@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import dotenv from "dotenv";
 
 // This command is a staging preflight. Never implicitly fall back to .env,
@@ -66,6 +66,14 @@ try {
 } catch { /* reported below */ }
 console.log(`${redirectValid ? "[ok]" : "[invalid]"} INSTAGRAM_REDIRECT_URI must end in /api/auth/instagram/callback and use HTTPS (localhost is allowed)`);
 if (!redirectValid) failed = true;
+
+if (basename(envPath) === ".env.vercel.beta" || value("VERCEL_ENV") === "preview") {
+  const branchValid = /^br-[a-z0-9-]+$/.test(value("NEON_BETA_BRANCH_ID").trim());
+  const projectValid = /^[a-z0-9-]+$/.test(value("NEON_BETA_PROJECT_ID").trim());
+  console.log(`${branchValid ? "[ok]" : "[missing/invalid]"} NEON_BETA_BRANCH_ID Preview database identity`);
+  console.log(`${projectValid ? "[ok]" : "[missing/invalid]"} NEON_BETA_PROJECT_ID Preview database identity`);
+  if (!branchValid || !projectValid) failed = true;
+}
 
 const appUrl = value("APP_URL");
 let appUrlValid = false;

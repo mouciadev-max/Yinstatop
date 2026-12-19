@@ -82,6 +82,7 @@ yarn-error.log*
 !/docs/public-homepage-integration-report.md
 !/docs/local-authentication-verification-report.md
 !/docs/instagram-api-audit-report.md
+!/docs/meta-unified-login-review-guide.md
 
 # vercel
 .vercel

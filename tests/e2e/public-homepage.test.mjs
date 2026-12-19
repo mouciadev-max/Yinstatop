@@ -14,6 +14,7 @@ const selectors = { rankings: "#rankings article", campaigns: "#campaigns articl
 const DAY_MS = 86_400_000;
 
 async function clickLink(page, scope, label) {
+  await page.waitForFunction((selector, text) => Array.from(document.querySelectorAll(`${selector} a`)).some((entry) => entry.textContent.trim().startsWith(text)), { timeout: 15000 }, scope, label);
   const link = await page.$$eval(`${scope} a`, (links, text) => links.find((entry) => entry.textContent.trim().startsWith(text))?.href ?? null, label);
   assert.ok(link, `${label} is present`);
   await page.locator(`${scope} a::-p-text(${label})`).click();

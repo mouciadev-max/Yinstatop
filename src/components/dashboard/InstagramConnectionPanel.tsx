@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SafeAvatar from "@/components/shared/SafeAvatar";
 import InstagramOAuthLink from "@/components/instagram/InstagramOAuthLink";
 import ManualInstagramProfileForm from "@/components/dashboard/ManualInstagramProfileForm";
+import { instagramConnectionNotice } from "@/lib/instagram/connection-notice";
 
 type Account = {
   username: string;
@@ -34,6 +35,7 @@ async function responseError(response: Response, fallback: string) {
 
 export default function InstagramConnectionPanel() {
   const router = useRouter();
+  const outcome = useSearchParams().get("instagram");
   const [account, setAccount] = useState<Account | null>(null);
   const [manualProfile, setManualProfile] = useState<ManualProfile>(null);
   const [configured, setConfigured] = useState(false);
@@ -49,12 +51,17 @@ export default function InstagramConnectionPanel() {
         cache: "no-store",
         signal: AbortSignal.timeout(12_000),
       });
-      if (!response.ok) throw new Error("Instagram connection status is unavailable.");
+      if (!response.ok) throw new Error(await responseError(response, "Instagram connection status is unavailable."));
       const data = await response.json();
       setAccount(data.account ?? null);
       setManualProfile(data.manualProfile ?? null);
       setConfigured(Boolean(data.configured));
       setStatusLoaded(true);
+    } catch (error) {
+      setAccount(null);
+      setConfigured(false);
+      setStatusLoaded(false);
+      throw error;
     } finally {
       setStatusLoading(false);
     }
@@ -62,32 +69,27 @@ export default function InstagramConnectionPanel() {
 
   useEffect(() => {
     let active = true;
-    load().catch(() => {
-      if (active) {
-        setStatusLoading(false);
-        setMessage("Could not load Instagram connection status. Retry to check it again.");
-      }
-    });
+    const timer = window.setTimeout(() => {
+      void load().catch((error) => {
+        if (active) {
+          setStatusLoading(false);
+          setMessage(error instanceof Error ? error.message : "Could not load Instagram connection status. Retry to check it again.");
+        }
+      });
+    }, 0);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [load]);
+  }, [load, outcome]);
 
   useEffect(() => {
-    const outcome = new URLSearchParams(window.location.search).get("instagram");
-    const notices: Record<string, string> = {
-      connected: "Instagram connected and initial synchronization completed.",
-      partial: "Instagram connected. Initial sync completed with some metrics unavailable.",
-      sync_failed: "Instagram is connected, but initial synchronization failed. Use Retry sync below.",
-      reauthorize: "The account is linked, but Meta requires authorization again.",
-      denied: "Instagram authorization was canceled. You can connect later.",
-      reconnect_required: "Reconnect Instagram to resume analytics synchronization.",
-    };
-    if (outcome && notices[outcome]) {
-      const timer = window.setTimeout(() => setMessage(notices[outcome]), 0);
+    const notice = instagramConnectionNotice(outcome, statusLoaded ? account?.status ?? null : undefined);
+    if (notice) {
+      const timer = window.setTimeout(() => setMessage(notice), 0);
       return () => window.clearTimeout(timer);
     }
-  }, []);
+  }, [outcome, statusLoaded, account?.status]);
 
   useEffect(() => {
     if (account?.lastSyncStatus !== "RUNNING") return;
@@ -106,18 +108,21 @@ export default function InstagramConnectionPanel() {
         credentials: "same-origin",
         cache: "no-store",
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(30_000),
+        // Allow the complete 60-second server execution window and network overhead.
+        signal: AbortSignal.timeout(70_000),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         const serverError = typeof data?.error === "string" ? data.error : null;
         const fallback = response.status === 401
-          ? "Your staging or Creator session expired. Reload Settings and sign in again."
+          ? "Your Creator session expired. Reload Settings and sign in again."
           : response.status === 409
             ? "A synchronization is already in progress. Wait for it to finish, then retry."
             : response.status === 429
               ? "A synchronization ran recently. Try again later."
-              : `Unable to refresh Instagram analytics (HTTP ${response.status}).`;
+              : data?.reason === "reauth_required"
+                ? "Meta authorization has expired or been revoked. Reconnect Instagram to refresh analytics."
+                : `Unable to refresh Instagram analytics (HTTP ${response.status}).`;
         throw new Error(serverError ?? fallback);
       }
       if (!data || data.ok !== true) throw new Error("The sync endpoint returned an unexpected response. Check the latest sync status before retrying.");
@@ -129,7 +134,10 @@ export default function InstagramConnectionPanel() {
       await load().catch(() => setMessage("Analytics refreshed, but the connection status could not be reloaded."));
       router.refresh();
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : "Unable to refresh Instagram analytics.");
+      setMessage(cause instanceof Error && cause.name === "TimeoutError"
+        ? "The request took longer than expected. Check the current synchronization status before retrying."
+        : cause instanceof Error ? cause.message : "Unable to refresh Instagram analytics.");
+      await load().catch(() => undefined);
     } finally {
       refreshInFlight.current = false;
       setBusy(false);
