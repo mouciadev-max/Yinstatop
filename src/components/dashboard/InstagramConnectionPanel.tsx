@@ -39,6 +39,7 @@ export default function InstagramConnectionPanel() {
   const [account, setAccount] = useState<Account | null>(null);
   const [manualProfile, setManualProfile] = useState<ManualProfile>(null);
   const [configured, setConfigured] = useState(false);
+  const [configurationIssues, setConfigurationIssues] = useState<string[]>([]);
   const [statusLoaded, setStatusLoaded] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -56,6 +57,7 @@ export default function InstagramConnectionPanel() {
       setAccount(data.account ?? null);
       setManualProfile(data.manualProfile ?? null);
       setConfigured(Boolean(data.configured));
+      setConfigurationIssues(Array.isArray(data.configurationIssues) ? data.configurationIssues : []);
       setStatusLoaded(true);
     } catch (error) {
       setAccount(null);
@@ -259,11 +261,12 @@ export default function InstagramConnectionPanel() {
 
       <div className="mt-4 flex flex-wrap gap-2">
         {statusLoaded && !account && configured && (
-          <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">Connect Instagram</InstagramOAuthLink>
+          <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">{manualProfile ? "Connect Instagram to verify" : "Connect Instagram"}</InstagramOAuthLink>
         )}
-        {statusLoaded && account && account.status !== "CONNECTED" && configured && (
+        {statusLoaded && account?.status === "REAUTH_REQUIRED" && configured && (
           <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">Reconnect Instagram</InstagramOAuthLink>
         )}
+        {statusLoaded && account?.status === "DISCONNECTED" && configured && <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">Connect Instagram</InstagramOAuthLink>}
         {account?.status === "CONNECTED" && (
           <>
             <button type="button" disabled={busy || account.lastSyncStatus === "RUNNING"} onClick={() => void refresh()} className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
@@ -301,7 +304,7 @@ export default function InstagramConnectionPanel() {
         </label>
       )}
 
-      {statusLoaded && !configured && <p className="mt-3 text-sm text-amber-800">Instagram integration is not configured yet. Add the server credentials to enable connection.</p>}
+      {statusLoaded && !configured && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status"><p className="font-semibold">Instagram connection unavailable</p><p>Contact the deployment administrator to enable Instagram authorization.</p>{configurationIssues.length > 0 && <ul className="mt-2 list-disc pl-5">{configurationIssues.map(issue => <li key={issue}>{issue}</li>)}</ul>}</div>}
       {message && <p role="status" className="mt-3 text-sm text-[var(--color-muted)]">{message}</p>}
     </section>
   );

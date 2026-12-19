@@ -46,7 +46,8 @@ export async function GET() {
     verificationStatus: manualSubmission?.verificationStatus ?? "UNVERIFIED",
     source: "SELF_REPORTED" as const,
   } : null;
-  if (!account) return NextResponse.json({ configured: instagramConfig().configured, account: null, manualProfile });
+  const { configured, configurationIssues } = instagramConfig();
+  if (!account) return NextResponse.json({ configured, configurationIssues, account: null, manualProfile });
 
   const status = effectiveInstagramStatus(account.status, account.tokenExpiresAt);
   if (status !== account.status) {
@@ -80,7 +81,8 @@ export async function GET() {
   ]);
 
   return NextResponse.json({
-    configured: instagramConfig().configured,
+    configured,
+    configurationIssues,
     account: {
       ...accountView,
       status,

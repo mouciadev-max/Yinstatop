@@ -45,7 +45,17 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
   } catch { validRedirect = false; }
   const validAppId = Boolean(appId && /^\d+$/.test(appId));
   const validVersion = Boolean(normalizedVersion && /^\d+\.\d+$/.test(normalizedVersion));
-  const configured = Boolean(process.env.YINSTATOP_LOCAL_ONLY !== "1" && providerValid && validAppId && appSecret && validRedirect && validVersion && validKey && (!unified || (configId && /^\d+$/.test(configId))));
+  const configurationIssues = [
+    ...(process.env.YINSTATOP_LOCAL_ONLY === "1" ? ["OAuth is disabled in local-only mode."] : []),
+    ...(!providerValid ? ["INSTAGRAM_AUTH_PROVIDER is invalid."] : []),
+    ...(!validAppId ? [unified ? "META_APP_ID is missing or invalid." : "INSTAGRAM_APP_ID is missing or invalid."] : []),
+    ...(!appSecret?.trim() ? [unified ? "META_APP_SECRET is missing." : "INSTAGRAM_APP_SECRET is missing."] : []),
+    ...(!validRedirect ? ["INSTAGRAM_REDIRECT_URI must match the trusted deployment origin and callback path."] : []),
+    ...(!validVersion ? ["The Instagram API version is missing or invalid."] : []),
+    ...(!validKey ? ["INSTAGRAM_TOKEN_ENCRYPTION_KEY is missing or invalid."] : []),
+    ...(unified && (!configId || !/^\d+$/.test(configId)) ? ["META_CONFIG_ID is missing or invalid."] : []),
+  ];
+  const configured = configurationIssues.length === 0;
   return {
     provider,
     appId,
@@ -56,5 +66,6 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
     version: normalizedVersion,
     tokenType: unified ? "BUSINESS_INTEGRATION_SYSTEM_USER" as const : "INSTAGRAM_USER" as const,
     configured,
+    configurationIssues,
   };
 }

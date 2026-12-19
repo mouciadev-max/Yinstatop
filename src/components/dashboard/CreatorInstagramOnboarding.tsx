@@ -29,8 +29,7 @@ export default function CreatorInstagramOnboarding({ nextPath }: { nextPath: str
         <article className="flex flex-col rounded-2xl border border-purple-200 bg-purple-50/50 p-5">
           <h2 className="font-semibold">Connect for verified analytics</h2>
           <p className="mt-2 flex-1 text-sm leading-6 text-[var(--color-muted)]">Authorize your own professional account through Meta. You can choose your connection later in Settings.</p>
-          <div className="mt-5"><InstagramOAuthLink className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">Connect Instagram</InstagramOAuthLink></div>
-          {status && !status.configured && <p className="mt-2 text-xs text-amber-800">Instagram connection is not configured right now. You can continue and connect later.</p>}
+          {status?.configured ? <div className="mt-5"><InstagramOAuthLink className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">{status.account?.status === "REAUTH_REQUIRED" ? "Reconnect Instagram" : status.manualProfile ? "Connect Instagram to verify" : "Connect Instagram"}</InstagramOAuthLink></div> : <p className="mt-5 text-sm text-amber-800">Instagram authorization availability could not be confirmed. You can continue and check Creator Settings later.</p>}
         </article>
         <article className="flex flex-col rounded-2xl border border-[var(--color-rule)] p-5">
           <h2 className="font-semibold">Add a public profile manually</h2>
