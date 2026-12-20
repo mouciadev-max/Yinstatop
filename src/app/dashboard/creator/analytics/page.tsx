@@ -46,7 +46,7 @@ export default async function AnalyticsPage() {
         />
       ) : (
         <>
-          {!snapshot && <p className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 text-sm text-[var(--color-muted)]">Connect a professional Instagram account and sync it to collect verified analytics. Manually entered profile details are not used as metrics.</p>}
+          {!snapshot && <div className="rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 text-sm text-[var(--color-muted)]"><p>Connect a professional Instagram account and sync it to collect verified analytics.</p><Link href="/dashboard/creator/settings" className="mt-3 inline-flex rounded-xl bg-[#7545ED] px-4 py-2.5 font-semibold text-white">{profile.socialAccounts.length ? "Manage Instagram" : "Connect Instagram"}</Link></div>}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard title="Followers" value={snapshot?.followers?.toLocaleString() ?? "Unavailable"} label={snapshot ? "latest Instagram sync" : "connect Instagram to collect"} icon={<Users className="h-5 w-5" />} />
             <StatCard title="Engagement rate" value={snapshot?.engagementRate == null ? "Unavailable" : `${snapshot.engagementRate.toFixed(2)}%`} label={snapshot ? "latest Instagram sync" : "connect Instagram to collect"} icon={<Activity className="h-5 w-5" />} />

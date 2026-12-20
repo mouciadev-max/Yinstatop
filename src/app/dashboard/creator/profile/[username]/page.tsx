@@ -134,7 +134,7 @@ export default function CreatorProfilePage() {
     .slice(0, 2);
 
   const socialLinks = [
-    { label: "Instagram", url: profile.instagramUrl, icon: "📷" },
+    { label: "Instagram", url: profile.isInstagramVerified ? profile.instagramUrl : null, icon: "📷" },
     { label: "YouTube", url: profile.youtubeUrl, icon: "▶" },
     { label: "TikTok", url: profile.tiktokUrl, icon: "🎵" },
   ].filter((s): s is { label: string; url: string; icon: string } => Boolean(s.url));
@@ -166,7 +166,7 @@ export default function CreatorProfilePage() {
               {profile.username && (
                 <p className="text-lg font-semibold text-[var(--color-accent)]">@{profile.username}</p>
               )}
-              {profile.instagramUsername && !profile.username && <p className="text-lg font-semibold text-[var(--color-accent)]">@{profile.instagramUsername}</p>}
+              {profile.isInstagramVerified && profile.instagramUsername && !profile.username && <p className="text-lg font-semibold text-[var(--color-accent)]">@{profile.instagramUsername}</p>}
             </div>
             {profile.isVerified && (
               <span className="flex items-center gap-1.5 rounded-full border border-[var(--color-accent)] bg-[var(--color-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-accent)] shadow-sm">
@@ -175,8 +175,8 @@ export default function CreatorProfilePage() {
               </span>
             )}
           </div>
-          <span className={`mb-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${profile.isInstagramVerified ? "bg-emerald-50 text-emerald-800" : profile.instagramUrl ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-            {profile.isInstagramVerified ? "Instagram connected · ownership verified" : profile.instagramUrl ? "Manual profile · unverified" : "Instagram not added"}
+          <span className={`mb-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${profile.isInstagramVerified ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+            {profile.isInstagramVerified ? "Instagram connected · ownership verified" : "Instagram not connected"}
           </span>
           {profile.niche && (
             <p className="text-sm text-[var(--color-muted)] mb-2">
@@ -336,7 +336,7 @@ export default function CreatorProfilePage() {
                   Verification
                 </p>
                 <p className="text-lg font-bold text-[var(--color-ink)]">
-                {profile.isInstagramVerified ? "Instagram connected · ownership verified" : profile.instagramUrl ? "Manual Instagram profile · unverified" : "Instagram not connected"}
+                {profile.isInstagramVerified ? "Instagram connected · ownership verified" : "Instagram not connected"}
                 </p>
               </div>
             </div>

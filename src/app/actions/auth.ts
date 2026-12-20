@@ -13,7 +13,6 @@ import {
 import { createSession, destroySession, getCurrentUser } from "@/lib/auth/session";
 import type { Role } from "@prisma/client";
 import { logAuthActionFailure } from "@/lib/auth/diagnostics";
-import { normalizeManualInstagramUrl } from "@/lib/instagram/manual-profile";
 import { configuredApplicationOrigin } from "@/lib/app-origin";
 import { hasEmailDeliveryConfiguration, sendEmailVerification } from "@/lib/auth/email";
 import { consumeOtpRateLimit, requestIp } from "@/lib/auth/email-otp";
@@ -81,11 +80,8 @@ export async function signupAction(
   }
 
   const hasInstagramProfileInput = role === "CREATOR" && (profileInfo.startsWith("@") || /instagram\.com/i.test(profileInfo));
-  const manualInstagramUrl = hasInstagramProfileInput
-    ? normalizeManualInstagramUrl(profileInfo)
-    : "";
-  if (hasInstagramProfileInput && manualInstagramUrl === null) {
-    fieldErrors.profileInfo = "Enter a valid Instagram profile link or @username. This link will remain unverified until you connect Instagram.";
+  if (hasInstagramProfileInput) {
+    fieldErrors.profileInfo = "Enter your niche here. Connect Instagram securely after signup.";
   }
 
   if (!role || Object.keys(fieldErrors).length > 0) {
@@ -143,7 +139,7 @@ export async function signupAction(
         } : {
           creatorProfile: { create: {
             displayName: name,
-            ...(manualInstagramUrl ? { instagramUrl: manualInstagramUrl } : profileInfo ? { niche: profileInfo } : {}),
+            ...(profileInfo ? { niche: profileInfo } : {}),
           } },
         }),
         ...(verification ? { emailVerification: { create: verification.record } } : {}),

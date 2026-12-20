@@ -167,17 +167,16 @@ function SignupForm() {
 
         <div>
           <label htmlFor="profileInfo" className="block text-xs font-semibold uppercase tracking-wider text-[#625B73]">
-            {role === "brand" ? "Website or industry" : "Social profile or niche"} <span className="font-normal normal-case tracking-normal">(optional)</span>
+            {role === "brand" ? "Website or industry" : "Niche"} <span className="font-normal normal-case tracking-normal">(optional)</span>
           </label>
           <input
             id="profileInfo"
             type="text"
             value={profileInfo}
             onChange={(e) => setProfileInfo(e.target.value)}
-            placeholder={role === "brand" ? "example.com or Beauty" : "@yourhandle or Fashion"}
+            placeholder={role === "brand" ? "example.com or Beauty" : "Fashion"}
             className="mt-1.5 w-full rounded-xl border border-purple-100 px-4 py-2.5 text-sm text-[#171326] outline-none placeholder:text-[#A89EB8] focus:border-[#7545ED] focus:ring-2 focus:ring-purple-100"
           />
-          {role === "creator" && <p className="mt-1 text-xs text-[#898397]">Optional. Add an Instagram @username or profile URL. Manually submitted links are labeled unverified and do not provide analytics.</p>}
           {fieldErrors.profileInfo && <p className="mt-1 text-xs text-red-600">{fieldErrors.profileInfo}</p>}
         </div>
 

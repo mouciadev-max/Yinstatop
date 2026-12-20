@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import SafeAvatar from "@/components/shared/SafeAvatar";
 import InstagramOAuthLink from "@/components/instagram/InstagramOAuthLink";
-import ManualInstagramProfileForm from "@/components/dashboard/ManualInstagramProfileForm";
 import { instagramConnectionNotice } from "@/lib/instagram/connection-notice";
 
 type Account = {
@@ -22,7 +20,6 @@ type Account = {
   metrics: { followers: number | null; following: number | null; mediaCount: number | null; reach: number | null; views: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null; totalInteractions: number | null; syncedAt: string | null } | null;
   metricsFresh: boolean;
 };
-type ManualProfile = { username: string; profileUrl: string | null; followers: number | null; observedAt: string | null; verificationStatus: string; source: "SELF_REPORTED" } | null;
 
 async function responseError(response: Response, fallback: string) {
   try {
@@ -37,10 +34,9 @@ export default function InstagramConnectionPanel() {
   const router = useRouter();
   const outcome = useSearchParams().get("instagram");
   const [account, setAccount] = useState<Account | null>(null);
-  const [manualProfile, setManualProfile] = useState<ManualProfile>(null);
   const [configured, setConfigured] = useState(false);
   const [configurationIssues, setConfigurationIssues] = useState<string[]>([]);
-  const [deployment, setDeployment] = useState<{ commit: string | null; stablePreviewOrigin: string | null; stablePreviewCallback: string | null } | null>(null);
+  const [deployment, setDeployment] = useState<{ commit: string | null; stablePreviewOrigin: string | null; stablePreviewCallback: string | null; databaseVerified: boolean } | null>(null);
   const [statusLoaded, setStatusLoaded] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -53,10 +49,11 @@ export default function InstagramConnectionPanel() {
         cache: "no-store",
         signal: AbortSignal.timeout(12_000),
       });
-      if (!response.ok) throw new Error(await responseError(response, "Instagram connection status is unavailable."));
       const data = await response.json();
+      setDeployment(data.deployment ?? null);
+      setConfigurationIssues(Array.isArray(data.configurationIssues) ? data.configurationIssues : []);
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Instagram connection status is unavailable.");
       setAccount(data.account ?? null);
-      setManualProfile(data.manualProfile ?? null);
       const stableOrigin = data.deployment?.stablePreviewOrigin;
       const onStableOrigin = !stableOrigin || window.location.origin === stableOrigin;
       setConfigured(Boolean(data.configured) && onStableOrigin);
@@ -64,7 +61,6 @@ export default function InstagramConnectionPanel() {
         ...(Array.isArray(data.configurationIssues) ? data.configurationIssues : []),
         ...(!onStableOrigin ? ["Open the stable Preview and sign in there before connecting Instagram."] : []),
       ]);
-      setDeployment(data.deployment ?? null);
       setStatusLoaded(true);
     } catch (error) {
       setAccount(null);
@@ -233,13 +229,11 @@ export default function InstagramConnectionPanel() {
             You can continue using Yinstatop with your personal Instagram account. Switch to a professional account to unlock verified analytics and automatic rankings.
           </p>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold">
-            <Link className="text-[var(--color-accent)] hover:underline" href="/dashboard/creator">Continue without connecting</Link>
-            <Link className="text-[var(--color-accent)] hover:underline" href="/dashboard/creator/profile">Add Instagram username manually</Link>
             <a className="text-[var(--color-accent)] hover:underline" href="https://help.instagram.com/502981923235522" target="_blank" rel="noopener noreferrer">Learn how to switch to a professional account</a>
           </div>
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${account?.status === "CONNECTED" && account.lastSyncStatus !== "FAILED" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
-          {statusLoading ? "Checking status" : !statusLoaded ? "Status unavailable" : (!account || account.status === "DISCONNECTED") ? manualProfile ? "Self-reported only" : "Not connected" : account.status === "REAUTH_REQUIRED" || account.lastSyncStatus === "REAUTH_REQUIRED" ? "Reauthorization required" : account.lastSyncStatus === "RUNNING" ? "Synchronizing" : account.lastSyncStatus === "FAILED" ? "Sync failed" : account.status === "CONNECTED" ? "Connected" : "Not connected"}
+          {statusLoading ? "Checking status" : !statusLoaded ? "Status unavailable" : (!account || account.status === "DISCONNECTED") ? "Not connected" : account.status === "REAUTH_REQUIRED" || account.lastSyncStatus === "REAUTH_REQUIRED" ? "Reauthorization required" : account.lastSyncStatus === "RUNNING" ? "Synchronizing" : account.lastSyncStatus === "FAILED" ? "Sync failed" : account.status === "CONNECTED" ? "Connected" : "Not connected"}
         </span>
       </div>
 
@@ -260,24 +254,14 @@ export default function InstagramConnectionPanel() {
         {!account.metricsFresh && <p className="mt-3 text-xs text-amber-800">These values are from the last successful Meta sync; they are not presented as freshly updated.</p>}
       </div>}
 
-      {(!account || account.status === "DISCONNECTED") && manualProfile && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-sm font-semibold text-amber-900">@{manualProfile.username} · Self-reported — not verified by Instagram</p>
-        {manualProfile.followers !== null && <p className="mt-1 text-sm text-amber-900">Follower count: {manualProfile.followers.toLocaleString()}{manualProfile.observedAt ? ` · entered ${new Date(manualProfile.observedAt).toLocaleDateString()}` : ""}</p>}
-        <p className="mt-1 text-xs text-amber-800">Manual values do not appear as Meta analytics and are excluded from verified rankings.</p>
-      </div>}
-
       <div className="mt-4 flex flex-wrap gap-2">
-        {statusLoaded && !account && configured && (
-          <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">{manualProfile ? "Connect Instagram to verify" : "Connect Instagram"}</InstagramOAuthLink>
-        )}
-        {statusLoaded && account?.status === "REAUTH_REQUIRED" && configured && (
-          <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">Reconnect Instagram</InstagramOAuthLink>
-        )}
-        {statusLoaded && account?.status === "DISCONNECTED" && configured && <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">Connect Instagram</InstagramOAuthLink>}
+        {account?.status !== "CONNECTED" && (configured && statusLoaded ? (
+          <InstagramOAuthLink className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white">{account?.status === "REAUTH_REQUIRED" ? "Reconnect Instagram" : "Connect Instagram"}</InstagramOAuthLink>
+        ) : <button type="button" disabled className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white opacity-60">{account?.status === "REAUTH_REQUIRED" ? "Reconnect Instagram" : "Connect Instagram"}</button>)}
         {account?.status === "CONNECTED" && (
           <>
             <button type="button" disabled={busy || account.lastSyncStatus === "RUNNING"} onClick={() => void refresh()} className="rounded-xl bg-[#7545ED] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-              {account.lastSyncStatus === "RUNNING" ? "Synchronizing?" : busy ? "Refreshing?" : account.lastSyncStatus === "FAILED" ? "Retry sync" : "Refresh analytics"}
+              {account.lastSyncStatus === "RUNNING" ? "Synchronizing?" : busy ? "Refreshing?" : account.lastSyncStatus === "FAILED" ? "Retry sync" : "Sync Now"}
             </button>
             <button type="button" disabled={busy} onClick={() => void disconnect()} className="rounded-xl border border-[var(--color-rule)] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Disconnect</button>
           </>
@@ -289,7 +273,6 @@ export default function InstagramConnectionPanel() {
 
       {configured && !account && <p className="mt-3 text-xs text-[var(--color-muted)]">Connect an Instagram professional account using a business portfolio you can access. You do not need to join Yinstatop’s portfolio.</p>}
 
-      {(!account || account.status === "DISCONNECTED") && statusLoaded && <div className="mt-5"><ManualInstagramProfileForm key={`${manualProfile?.username ?? "new"}:${manualProfile?.followers ?? "none"}`} initialUsername={manualProfile?.username} initialFollowers={manualProfile?.followers} onSaved={() => { void load(); }} /></div>}
 
       {account && (
         <label className="mt-5 flex items-start gap-3 text-sm">
@@ -311,8 +294,9 @@ export default function InstagramConnectionPanel() {
         </label>
       )}
 
+      {statusLoading && <p role="status" className="mt-3 text-sm">Checking Instagram authorization availability?</p>}
       {statusLoaded && !configured && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status"><p className="font-semibold">Instagram connection unavailable</p><p>Contact the deployment administrator to enable Instagram authorization.</p>{configurationIssues.length > 0 && <ul className="mt-2 list-disc pl-5">{configurationIssues.map(issue => <li key={issue}>{issue}</li>)}</ul>}</div>}
-      {deployment?.stablePreviewOrigin && <details className="mt-3 text-xs text-[var(--color-muted)]"><summary className="cursor-pointer font-semibold">Preview connection configuration</summary><p className="mt-2 break-all">Stable origin: {deployment.stablePreviewOrigin}</p><p className="break-all">Meta callback: {deployment.stablePreviewCallback}</p><p className="break-all">Deployed commit: {deployment.commit ?? "Unavailable"}</p><a className="mt-2 inline-block font-semibold underline" href={`${deployment.stablePreviewOrigin}/dashboard/creator/settings`}>Open Creator Settings on the stable Preview</a></details>}
+      {deployment && <details className="mt-3 text-xs text-[var(--color-muted)]" open={!configured}><summary className="cursor-pointer font-semibold">Connection configuration</summary><p className="mt-2 break-all">Stable Preview origin: {deployment.stablePreviewOrigin ?? "Unavailable"}</p><p className="break-all">Meta callback: {deployment.stablePreviewCallback ?? "Unavailable"}</p><p className="break-all">Deployed commit: {deployment.commit ?? "Unavailable"}</p><p>Database validation: {deployment.databaseVerified ? "Passed" : "Failed"}</p>{deployment.stablePreviewOrigin && <a className="mt-2 inline-block font-semibold underline" href={`${deployment.stablePreviewOrigin}/dashboard/creator/settings`}>Open Creator Settings on the stable Preview</a>}</details>}
       {message && <p role="status" className="mt-3 text-sm text-[var(--color-muted)]">{message}</p>}
     </section>
   );

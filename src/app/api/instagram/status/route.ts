@@ -3,14 +3,16 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { instagramConfig } from "@/lib/instagram/config";
 import { effectiveInstagramStatus } from "@/lib/instagram/status";
-import { manualInstagramUsername } from "@/lib/instagram/manual-profile";
 import { PREVIEW_DATABASE_ERROR, verifyInstagramPreviewDatabase } from "@/lib/instagram/preview-database";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (user.role !== "CREATOR") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (!await verifyInstagramPreviewDatabase()) return NextResponse.json({ error: PREVIEW_DATABASE_ERROR }, { status: 503 });
+  const { configured, configurationIssues, stablePreviewOrigin, stablePreviewCallback } = instagramConfig();
+  const databaseVerified = await verifyInstagramPreviewDatabase();
+  const deployment = { commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null, stablePreviewOrigin, stablePreviewCallback, databaseVerified };
+  if (!databaseVerified) return NextResponse.json({ error: PREVIEW_DATABASE_ERROR, configured: false, configurationIssues, deployment }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
 
   const creator = await prisma.creatorProfile.findUnique({
     where: { userId: user.id },
@@ -32,23 +34,7 @@ export async function GET() {
       shareInsightsWithBrands: true,
     },
   });
-  const manualUsername = manualInstagramUsername(creator.instagramUrl);
-  const manualSubmission = manualUsername ? await prisma.creatorMetricSubmission.findFirst({
-    where: { creatorId: creator.id, instagramUsername: manualUsername, provenance: "SELF_REPORTED" },
-    orderBy: { createdAt: "desc" },
-    select: { followers: true, observedAt: true, verificationStatus: true },
-  }) : null;
-  const manualProfile = manualUsername ? {
-    username: manualUsername,
-    profileUrl: creator.instagramUrl,
-    followers: manualSubmission?.followers ?? null,
-    observedAt: manualSubmission?.observedAt ?? null,
-    verificationStatus: manualSubmission?.verificationStatus ?? "UNVERIFIED",
-    source: "SELF_REPORTED" as const,
-  } : null;
-  const { configured, configurationIssues, stablePreviewOrigin, stablePreviewCallback } = instagramConfig();
-  const deployment = { commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null, stablePreviewOrigin, stablePreviewCallback, databaseVerified: true };
-  if (!account) return NextResponse.json({ configured, configurationIssues, deployment, account: null, manualProfile }, { headers: { "Cache-Control": "private, no-store" } });
+  if (!account) return NextResponse.json({ configured, configurationIssues, deployment, account: null }, { headers: { "Cache-Control": "private, no-store" } });
 
   const status = effectiveInstagramStatus(account.status, account.tokenExpiresAt);
   if (status !== account.status) {
@@ -101,6 +87,5 @@ export async function GET() {
         Date.now() - latestSnapshot.syncedAt.getTime() <= 7 * 86_400_000,
       ),
     },
-    manualProfile,
   });
 }

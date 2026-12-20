@@ -122,12 +122,18 @@ async function login(email, password, role) {
 
 async function logout() {
   const button = `[aria-label="Open ${locationRole()} account menu"]`;
-  await page.click(button);
-  await page.$$eval("button", (buttons) => {
-    const signOut = buttons.find((candidate) => candidate.textContent?.trim() === "Sign out");
-    if (!signOut) throw new Error("Sign out action is missing.");
-    signOut.click();
-  });
+  await page.waitForSelector(button, { visible: true });
+  // A full signup navigation can render the header before hydration attaches its handler.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (await page.$eval(button, (element) => element.getAttribute("aria-expanded") === "true")) break;
+    await page.locator(button).click();
+    try {
+      await page.waitForSelector(`${button}[aria-expanded="true"]`, { timeout: 1500 });
+      break;
+    } catch { /* Allow hydration to finish before the next click. */ }
+  }
+  await page.waitForSelector(`${button}[aria-expanded="true"]`, { timeout: 10000 });
+  await page.locator('button::-p-text(Sign out)').click();
   await page.waitForFunction(() => location.pathname === "/login", { timeout: 20000 });
 }
 
@@ -205,6 +211,16 @@ test("authenticated Brand–Creator E2E workflow and role boundaries", { timeout
   await signup("CREATOR", `creator-${runId}@yinstatop.test`, "E2E Signup Creator");
   await logout();
   await login(`creator-${runId}@yinstatop.test`, signupPassword, "CREATOR");
+  await navigate("/dashboard/creator/settings");
+  await page.waitForFunction(() => Boolean(Array.from(document.querySelectorAll("button,a")).find(element => element.textContent?.trim() === "Connect Instagram")));
+  const settingsStatus = await api("/api/instagram/status");
+  assert.equal(settingsStatus.status, 200);
+  if (!settingsStatus.body.configured) {
+    assert.equal(await page.$$eval("button", buttons => buttons.some(button => button.textContent?.trim() === "Connect Instagram" && button.disabled)), true);
+  }
+  assert.doesNotMatch(await page.$eval("main", main => main.innerText), /Add Instagram manually|Self-reported only|Follower count:\s*\d|Continue without connecting/);
+  await navigate("/dashboard/creator/profile");
+  assert.equal(await page.$("#creator-instagram"), null);
   await logout();
 
   // Brand pages and their server data requests are checked under a real Brand session.

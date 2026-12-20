@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { normalizeManualInstagramUrl } from "@/lib/instagram/manual-profile";
-import { manualInstagramUsername } from "@/lib/instagram/manual-profile";
-import { randomUUID } from "node:crypto";
 
 const UPDATEABLE_FIELDS = [
   "displayName",
@@ -12,7 +9,6 @@ const UPDATEABLE_FIELDS = [
   "location",
   "avatarUrl",
   "portfolioUrl",
-  "instagramUrl",
   "youtubeUrl",
   "tiktokUrl",
 ];
@@ -112,15 +108,8 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    if (Object.prototype.hasOwnProperty.call(updates, "instagramUrl")) {
-      const normalized = normalizeManualInstagramUrl(String(updates.instagramUrl));
-      if (normalized === null) {
-        return NextResponse.json(
-          { error: "Enter a valid Instagram profile link or leave this field empty." },
-          { status: 400 },
-        );
-      }
-      updates.instagramUrl = normalized;
+    if (Object.prototype.hasOwnProperty.call(body, "instagramUrl")) {
+      return NextResponse.json({ error: "Instagram profile is managed through the official connection." }, { status: 400 });
     }
 
     if (Object.keys(updates).length === 0) {
@@ -146,37 +135,7 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    const previousInstagram = manualInstagramUsername(user.creatorProfile?.instagramUrl);
-    const nextInstagram = Object.prototype.hasOwnProperty.call(updates, "instagramUrl")
-      ? manualInstagramUsername(String(updates.instagramUrl))
-      : previousInstagram;
-    const usernameChanged = previousInstagram?.toLowerCase() !== nextInstagram?.toLowerCase();
-    let ownershipTablesAvailable = false;
-    if (usernameChanged) {
-      try {
-        const rows = await prisma.$queryRaw<Array<{ available: boolean }>>`SELECT to_regclass('public."CreatorOwnershipVerification"') IS NOT NULL AS available`;
-        ownershipTablesAvailable = Boolean(rows[0]?.available);
-      } catch { /* Preserve profile editing when the optional verification migration is pending. */ }
-    }
-    const profile = await prisma.$transaction(async (tx) => {
-      const updated = await tx.creatorProfile.update({ where: { userId: user.id }, data: updates });
-      if (usernameChanged && ownershipTablesAvailable) {
-        const affected = await tx.creatorOwnershipVerification.findMany({
-          where: { userId: user.id, status: { in: ["VERIFIED", "CHALLENGE_ISSUED", "PENDING_REVIEW"] } }, select: { id: true },
-        });
-        await tx.creatorOwnershipVerification.updateMany({
-          where: { userId: user.id, status: { in: ["VERIFIED", "CHALLENGE_ISSUED", "PENDING_REVIEW"] } },
-          data: { status: "EXPIRED" },
-        });
-        if (affected.length) await tx.creatorVerificationEvent.createMany({
-          data: affected.map(({ id }) => ({
-            id: randomUUID(), verificationId: id, actorUserId: user.id,
-            eventType: "INSTAGRAM_USERNAME_CHANGED_REVERIFICATION_REQUIRED",
-          })),
-        });
-      }
-      return updated;
-    });
+    const profile = await prisma.creatorProfile.update({ where: { userId: user.id }, data: updates });
 
     return NextResponse.json({
       success: true,

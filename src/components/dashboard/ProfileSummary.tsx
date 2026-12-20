@@ -124,18 +124,12 @@ export default function ProfileSummary({ profile }: ProfileSummaryProps) {
         )}
       </div>
 
-      {profile?.instagramUrl && !profile.isInstagramVerified && (
-        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          Manually submitted Instagram profile · unverified. Connect the account to verify ownership and unlock authorized analytics.
-        </p>
-      )}
-
       <div className="flex flex-wrap gap-2">
         {[
           { key: "instagramUrl" as const, label: "Instagram", icon: "IG" },
           { key: "youtubeUrl" as const, label: "YouTube", icon: "YT" },
           { key: "tiktokUrl" as const, label: "TikTok", icon: "TT" },
-        ].filter((s) => profile?.[s.key]).map((s) => (
+        ].filter((s) => profile?.[s.key] && (s.key !== "instagramUrl" || profile.isInstagramVerified)).map((s) => (
           <a
             key={s.key}
             href={profile?.[s.key] ?? "#"}

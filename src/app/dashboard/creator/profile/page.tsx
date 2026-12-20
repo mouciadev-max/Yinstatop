@@ -18,7 +18,6 @@ type CreatorProfile = {
   location: string | null;
   avatarUrl: string | null;
   portfolioUrl: string | null;
-  instagramUrl: string | null;
   youtubeUrl: string | null;
   tiktokUrl: string | null;
 };
@@ -36,7 +35,6 @@ const EMPTY_FORM: ProfileForm = {
   location: "",
   avatarUrl: "",
   portfolioUrl: "",
-  instagramUrl: "",
   youtubeUrl: "",
   tiktokUrl: "",
 };
@@ -66,7 +64,6 @@ export default function CreatorProfileSettingsPage() {
         location: profile.location ?? "",
         avatarUrl: profile.avatarUrl ?? "",
         portfolioUrl: profile.portfolioUrl ?? "",
-        instagramUrl: profile.instagramUrl ?? "",
         youtubeUrl: profile.youtubeUrl ?? "",
         tiktokUrl: profile.tiktokUrl ?? "",
       });
@@ -203,7 +200,6 @@ export default function CreatorProfileSettingsPage() {
           <section className="rounded-card border border-[var(--color-rule)] bg-[var(--color-paper)] p-5 shadow-sm sm:p-6">
             <div className="mb-5"><h2 className="font-semibold text-[var(--color-ink)]">Social profiles</h2><p className="mt-1 text-xs text-[var(--color-muted)]">Link the channels brands can use to review your work.</p></div>
             <div className="grid gap-x-5 sm:grid-cols-2">
-                <FormField label="Instagram profile URL (manual)" htmlFor="creator-instagram" helper="This link is self-submitted and remains unverified until you connect Instagram. It does not provide analytics."><input id="creator-instagram" type="url" inputMode="url" placeholder="https://www.instagram.com/yourhandle/" value={form.instagramUrl} onChange={(event) => update("instagramUrl", event.target.value)} className="h-11 w-full rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper)] px-3 text-sm text-[var(--color-ink)] outline-none focus:border-[var(--color-focus)] focus:ring-2 focus:ring-[var(--color-focus)]/15" /></FormField>
               <FormField label="YouTube URL" htmlFor="creator-youtube"><input id="creator-youtube" type="url" value={form.youtubeUrl} onChange={(event) => update("youtubeUrl", event.target.value)} className="h-11 w-full rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper)] px-3 text-sm text-[var(--color-ink)] outline-none focus:border-[var(--color-focus)] focus:ring-2 focus:ring-[var(--color-focus)]/15" /></FormField>
               <FormField label="TikTok URL" htmlFor="creator-tiktok"><input id="creator-tiktok" type="url" value={form.tiktokUrl} onChange={(event) => update("tiktokUrl", event.target.value)} className="h-11 w-full rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper)] px-3 text-sm text-[var(--color-ink)] outline-none focus:border-[var(--color-focus)] focus:ring-2 focus:ring-[var(--color-focus)]/15" /></FormField>
             </div>
