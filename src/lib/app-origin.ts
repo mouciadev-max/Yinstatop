@@ -1,24 +1,51 @@
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 type AppOriginEnvironment = { APP_URL?: string; NODE_ENV?: string; YINSTATOP_STAGING_MODE?: string; YINSTATOP_LOCAL_ONLY?: string; [key: string]: string | undefined };
 
+/** Administrator-assigned branch domain. Never infer this from request headers. */
+function explicitPreviewOrigin(env: AppOriginEnvironment): URL | null {
+  const hostname = env.YINSTATOP_PREVIEW_HOSTNAME?.trim().toLowerCase();
+  if (!hostname || hostname.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(hostname)) return null;
+  if (hostname === env.VERCEL_URL?.toLowerCase() || hostname === env.VERCEL_PROJECT_PRODUCTION_URL?.toLowerCase()) return null;
+  return new URL(`https://${hostname}`);
+}
+
 function vercelPreviewOrigins(env: AppOriginEnvironment): URL[] {
   if (env.VERCEL !== "1" || env.VERCEL_ENV !== "preview") return [];
-  return [env.VERCEL_BRANCH_URL, env.VERCEL_URL].flatMap((hostname) => {
+  const stable = stablePreviewOrigin(env);
+  return [stable, ...[env.VERCEL_URL].flatMap((hostname) => {
     if (!hostname || !/^[a-z0-9][a-z0-9-]*\.vercel\.app$/i.test(hostname)) return [];
     return [new URL(`https://${hostname}`)];
-  });
+  })].filter((origin): origin is URL => origin !== null);
 }
 
 export function stablePreviewOrigin(env: AppOriginEnvironment = process.env): URL | null {
   if (env.VERCEL !== "1" || env.VERCEL_ENV !== "preview") return null;
+  if (env.YINSTATOP_PREVIEW_HOSTNAME !== undefined && env.YINSTATOP_PREVIEW_HOSTNAME.trim() !== "") return explicitPreviewOrigin(env);
   const hostname = env.VERCEL_BRANCH_URL;
   return hostname && /^[a-z0-9][a-z0-9-]*\.vercel\.app$/i.test(hostname) ? new URL(`https://${hostname}`) : null;
+}
+
+/** OAuth must establish its host-only cookies on the canonical Preview. */
+export function matchesCanonicalPreviewRequest(requestUrl: string, env: AppOriginEnvironment = process.env): boolean {
+  if (env.VERCEL !== "1" || env.VERCEL_ENV !== "preview") return true;
+  const canonical = stablePreviewOrigin(env);
+  if (!canonical) return false;
+  try {
+    const request = new URL(requestUrl);
+    return request.origin === canonical.origin || (LOCAL_HOSTS.has(request.hostname) && configuredApplicationOrigin(env)?.origin === canonical.origin);
+  } catch { return false; }
 }
 
 /** Return the validated canonical application origin, or null when not configured. */
 export function configuredApplicationOrigin(env: AppOriginEnvironment = process.env): URL | null {
   const raw = env.APP_URL?.trim();
   const previewOrigins = vercelPreviewOrigins(env);
+  if (env.VERCEL === "1" && env.VERCEL_ENV === "preview" && env.YINSTATOP_PREVIEW_HOSTNAME?.trim()) {
+    // When explicitly assigned, canonical links must follow this domain. An
+    // invalid override falls back only to the platform's individual URL;
+    // Instagram authorization remains disabled until the operator corrects it.
+    return explicitPreviewOrigin(env) ?? previewOrigins[0] ?? null;
+  }
   // A production APP_URL shared with Preview must not send login links to production.
   if (previewOrigins.length) return previewOrigins.find((origin) => origin.origin === raw || `${origin.origin}/` === raw) ?? previewOrigins[0];
   if (!raw) return null;

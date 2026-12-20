@@ -15,7 +15,7 @@ import { authorizationUrl } from "../../src/lib/instagram/oauth.ts";
 import { exchangeUnifiedAuthorizationCode, getUnifiedConnection, UnifiedLoginError } from "../../src/lib/instagram/unified.ts";
 import { tokenRenewalAction } from "../../src/lib/instagram/token-lifecycle.ts";
 import { instagramSafeRedirect } from "../../src/lib/instagram/redirect.ts";
-import { applicationOrigin, applicationRedirect } from "../../src/lib/app-origin.ts";
+import { applicationOrigin, applicationRedirect, matchesCanonicalPreviewRequest } from "../../src/lib/app-origin.ts";
 import { isMetaCdnAvatarUrl, isTrustedAvatarUrl } from "../../src/lib/images/trusted-avatar-url.ts";
 import { canStartInstagramFlow, canCompleteInstagramFlow } from "../../src/lib/instagram/authorization.ts";
 import { sendEmailVerification } from "../../src/lib/auth/email.ts";
@@ -301,6 +301,29 @@ test("Meta OAuth configuration uses the exact trusted Vercel Preview callback", 
     assert.equal(instagramConfig().configured, false);
     process.env.YINSTATOP_LOCAL_ONLY = "1";
     process.env.INSTAGRAM_REDIRECT_URI = "https://branch-preview.vercel.app/api/auth/instagram/callback";
+    assert.equal(instagramConfig().configured, false);
+  } finally { for (const name of names) { if (previous[name] === undefined) delete process.env[name]; else process.env[name] = previous[name]; } }
+}));
+
+test("explicit Preview hostname keeps the same OAuth callback across deployments and rejects a stale alias", async () => withMetaEnv(() => {
+  const names = ["VERCEL", "VERCEL_ENV", "VERCEL_BRANCH_URL", "VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL", "YINSTATOP_PREVIEW_HOSTNAME", "YINSTATOP_LOCAL_ONLY"];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  try {
+    Object.assign(process.env, { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "broken-git-branch.vercel.app", VERCEL_URL: "first-build.vercel.app", VERCEL_PROJECT_PRODUCTION_URL: "prod.vercel.app", YINSTATOP_PREVIEW_HOSTNAME: "review.example.test", APP_URL: "https://review.example.test", INSTAGRAM_REDIRECT_URI: "https://review.example.test/api/auth/instagram/callback" });
+    assert.equal(instagramConfig().configured, true);
+    assert.equal(instagramConfig().stablePreviewOrigin, "https://review.example.test");
+    assert.equal(new URL(authorizationUrl("fixture-state")).searchParams.get("redirect_uri"), process.env.INSTAGRAM_REDIRECT_URI);
+    process.env.VERCEL_URL = "second-build.vercel.app";
+    assert.equal(instagramConfig().configured, true);
+    assert.equal(matchesCanonicalPreviewRequest("https://review.example.test/api/auth/instagram/callback"), true);
+    assert.equal(matchesCanonicalPreviewRequest("https://broken-git-branch.vercel.app/api/auth/instagram/callback"), false);
+    assert.equal(matchesCanonicalPreviewRequest("https://second-build.vercel.app/api/auth/instagram/callback"), false);
+    process.env.INSTAGRAM_REDIRECT_URI = "https://broken-git-branch.vercel.app/api/auth/instagram/callback";
+    assert.equal(instagramConfig().configured, false);
+    process.env.INSTAGRAM_REDIRECT_URI = "https://review.example.test/api/auth/instagram/callback";
+    process.env.YINSTATOP_PREVIEW_HOSTNAME = "prod.vercel.app";
+    assert.equal(instagramConfig().configured, false);
+    process.env.YINSTATOP_PREVIEW_HOSTNAME = "https://review.example.test";
     assert.equal(instagramConfig().configured, false);
   } finally { for (const name of names) { if (previous[name] === undefined) delete process.env[name]; else process.env[name] = previous[name]; } }
 }));

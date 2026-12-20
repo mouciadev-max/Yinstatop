@@ -9,7 +9,7 @@ import { shouldUseSecureCookies } from "@/lib/auth/cookie-security";
 import { canStartInstagramFlow } from "@/lib/instagram/authorization";
 import { logInstagramOAuthFailure } from "@/lib/instagram/diagnostics";
 import { instagramSafeRedirect } from "@/lib/instagram/redirect";
-import { applicationOrigin } from "@/lib/app-origin";
+import { applicationOrigin, matchesCanonicalPreviewRequest } from "@/lib/app-origin";
 import { verifyInstagramPreviewDatabase } from "@/lib/instagram/preview-database";
 export const runtime = "nodejs";
 const stateCookieName = process.env.NODE_ENV === "production" ? "__Host-yinstatop_instagram_state" : "instagram_oauth_state";
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const provider = instagramAuthProvider();
   const config = provider ? instagramConfig(provider) : null;
   // A host-only session and OAuth cookie must be created on the registered callback origin.
-  if (config?.configured && applicationOrigin(request.url).origin !== new URL(config.redirectUri!).origin) {
+  if (config?.configured && (!matchesCanonicalPreviewRequest(request.url) || applicationOrigin(request.url).origin !== new URL(config.redirectUri!).origin)) {
     return NextResponse.redirect(new URL("/api/auth/instagram", config.redirectUri));
   }
   const user = await getCurrentUser();

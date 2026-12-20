@@ -1,5 +1,26 @@
 # Instagram API integration audit
 
+## Explicit persistent Preview origin
+
+The generated branch alias `https://yinstatop-git-feat-professional-e5130a-mouciadev-maxs-projects.vercel.app` independently returned HTTP 404 with `X-Vercel-Error: DEPLOYMENT_NOT_FOUND`. The reported individual deployment returned HTTP 302 (Vercel protection), and the administrator confirmed the beta database validation passed. No local authenticated Vercel CLI/project link is available to change the domain assignment. The root infrastructure issue is a missing generated branch domain; the reason Vercel assigned the stale value remains unconfirmed.
+
+The app now supports the server-only `YINSTATOP_PREVIEW_HOSTNAME` override, scoped to Vercel Preview. It accepts one exact DNS hostname, rejects protocol/path/wildcard/credentials, the known production hostname and the individual deployment hostname, and replaces the stale generated alias in the trusted origins list. Email links use the explicit canonical origin. CSRF still requires the exact current trusted origin, and OAuth initiation/callback require the canonical Preview host before session-bound state is created or consumed. Invalid overrides fail closed for Instagram. Production and local origin handling are preserved.
+
+In the new Vercel project, verify Settings → Git points to `mouciadev-max/Yinstatop` and assign an available persistent domain in Settings → Domains → Add Existing → Preview → Git Branch `feat/professional-ui-redesign`. A candidate `yinstatop-beta-preview.vercel.app` was checked and currently returns 404; it is not yet verified or assigned. Once the assigned domain loads the protected deployment, configure the following in the branch-specific Preview environment, with all credentials unchanged:
+
+```ini
+YINSTATOP_PREVIEW_HOSTNAME=<assigned hostname only>
+APP_URL=https://<assigned hostname>
+INSTAGRAM_REDIRECT_URI=https://<assigned hostname>/api/auth/instagram/callback
+NEON_BETA_BRANCH_ID=br-polished-butterfly-becvg7v2
+NEON_BETA_PROJECT_ID=solitary-paper-20639286
+INSTAGRAM_SYNC_SECRET=
+```
+
+Register the exact callback in the existing Meta Unified Login configuration. Deploy the reviewed branch after assignment and verify the HTTPS hostname, commit, authenticated status, and database guard before clicking Connect. The ignored Vercel import file must only be updated with the confirmed persistent hostname, not the unassigned candidate. No live OAuth or Insights success has been demonstrated. See [Vercel branch domain assignment](https://vercel.com/docs/domains/working-with-domains/assign-domain-to-a-git-branch).
+
+Validation completed: 61 Instagram, nine authentication and three homepage unit tests passed. Targeted lint, TypeScript, Prisma validation and the isolated production build passed. The controlled OAuth route workflow passed with simulated Meta transport, including rejection by the Preview database guard under the explicit hostname. The three local HTTPS browser regressions passed, including Creator/Brand logout, signup and OAuth-only Settings. Dependency audit and staged/history secret scan found zero issues. The proposed persistent hostname continued returning 404 after the checks, so final hosted verification remains blocked on Vercel domain assignment.
+
 ## OAuth-only Creator onboarding and Settings
 
 The latest reported individual deployment is `https://yinstatop-2m6e6bwu5-mouciadev-maxs-projects.vercel.app`. A direct unauthenticated status request returned HTTP 302; the administrator confirmed Creator access but did not yet retrieve the authenticated response or stable alias. The independently verified beta database still contained zero connections, state records, pending selections, snapshots and sync logs. The deployed commit and exact effective configuration failure remain unconfirmed. The previous Settings code only displayed Connect when status had loaded and configuration was true, and displayed Preview diagnostics only if a stable branch origin was available. This explains how both controls could disappear on configuration failures without implicating self-reported data itself.

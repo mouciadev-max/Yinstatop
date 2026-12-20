@@ -68,6 +68,14 @@ console.log(`${redirectValid ? "[ok]" : "[invalid]"} INSTAGRAM_REDIRECT_URI must
 if (!redirectValid) failed = true;
 
 if (basename(envPath) === ".env.vercel.beta" || value("VERCEL_ENV") === "preview") {
+  const hostname = value("YINSTATOP_PREVIEW_HOSTNAME").trim().toLowerCase();
+  if (hostname) {
+    const hostnameValid = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(hostname) && hostname.length <= 253;
+    const originMatches = value("APP_URL").replace(/\/$/, "") === `https://${hostname}`;
+    const callbackMatches = value("INSTAGRAM_REDIRECT_URI") === `https://${hostname}/api/auth/instagram/callback`;
+    console.log(`${hostnameValid && originMatches && callbackMatches ? "[ok]" : "[invalid]"} YINSTATOP_PREVIEW_HOSTNAME, APP_URL and INSTAGRAM_REDIRECT_URI must match`);
+    if (!hostnameValid || !originMatches || !callbackMatches) failed = true;
+  }
   const branchValid = /^br-[a-z0-9-]+$/.test(value("NEON_BETA_BRANCH_ID").trim());
   const projectValid = /^[a-z0-9-]+$/.test(value("NEON_BETA_PROJECT_ID").trim());
   console.log(`${branchValid ? "[ok]" : "[missing/invalid]"} NEON_BETA_BRANCH_ID Preview database identity`);

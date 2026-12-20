@@ -16,6 +16,7 @@ import { canCompleteInstagramFlow } from "@/lib/instagram/authorization";
 import { logInstagramOAuthFailure } from "@/lib/instagram/diagnostics";
 import { initialInstagramSyncOutcome } from "@/lib/instagram/initial-sync";
 import { verifyInstagramPreviewDatabase } from "@/lib/instagram/preview-database";
+import { matchesCanonicalPreviewRequest } from "@/lib/app-origin";
 export const runtime = "nodejs";
 export const maxDuration = 120;
 const stateCookieName = process.env.NODE_ENV === "production" ? "__Host-yinstatop_instagram_state" : "instagram_oauth_state";
@@ -73,6 +74,7 @@ async function handleUnifiedCallback(req: NextRequest, code: string, boundUserId
 }
 
 export async function GET(req: NextRequest) {
+ if (!matchesCanonicalPreviewRequest(req.url)) return NextResponse.redirect(instagramSafeRedirect(req.url, "/dashboard/creator/settings?instagram=unconfigured"));
  if (!await verifyInstagramPreviewDatabase()) return NextResponse.redirect(instagramSafeRedirect(req.url, "/dashboard/creator/settings?instagram=preview_database"));
  const jar=await cookies(), state=req.nextUrl.searchParams.get("state"), expected=jar.get(stateCookieName)?.value;
  jar.delete(stateCookieName);

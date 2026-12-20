@@ -49,7 +49,7 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
   const preview = process.env.VERCEL === "1" && process.env.VERCEL_ENV === "preview";
   const stableCallback = branchOrigin ? new URL("/api/auth/instagram/callback", branchOrigin).href : null;
   const configurationIssues = [
-    ...(preview && !branchOrigin ? ["VERCEL_BRANCH_URL is unavailable. Enable Vercel system environment variables for this Git branch deployment."] : []),
+    ...(preview && !branchOrigin ? [process.env.YINSTATOP_PREVIEW_HOSTNAME?.trim() ? "YINSTATOP_PREVIEW_HOSTNAME must be a valid persistent Preview hostname, distinct from Production and the individual deployment." : "Assign a persistent Preview hostname and configure YINSTATOP_PREVIEW_HOSTNAME, or enable VERCEL_BRANCH_URL."] : []),
     ...(branchOrigin && appUrl?.replace(/\/$/, "") !== branchOrigin.origin ? ["APP_URL must match the stable Preview branch origin."] : []),
     ...(stableCallback && redirectUri !== stableCallback ? ["INSTAGRAM_REDIRECT_URI must match the stable Preview callback registered in Meta."] : []),
     ...(process.env.YINSTATOP_LOCAL_ONLY === "1" ? ["OAuth is disabled in local-only mode."] : []),

@@ -159,3 +159,30 @@ test("Vercel preview uses its exact branch and deployment hosts without trusting
     assert.equal(hasSameOrigin(request(branch, branch)), false);
   });
 });
+
+test("explicit persistent Preview hostname replaces a stale branch alias without expanding cross-origin access", async () => {
+  const stable = "https://review.example.test";
+  const stale = "https://old-git-branch.vercel.app";
+  const deployment = "https://new-deployment.vercel.app";
+  const production = "https://production.vercel.app";
+  await withEnvironment({ NODE_ENV: "production", VERCEL: "1", VERCEL_ENV: "preview", VERCEL_BRANCH_URL: new URL(stale).hostname, VERCEL_URL: new URL(deployment).hostname, VERCEL_PROJECT_PRODUCTION_URL: new URL(production).hostname, YINSTATOP_PREVIEW_HOSTNAME: new URL(stable).hostname, APP_URL: stable }, async () => {
+    const request = (url, origin) => ({ url: `${url}/api/auth/email-code/request`, headers: new Headers({ origin, "x-forwarded-host": "attacker.example" }) });
+    assert.equal(configuredApplicationOrigin()?.origin, stable);
+    assert.equal(applicationOrigin(`${stale}/login`).origin, stable);
+    assert.equal(applicationOrigin(`${deployment}/login`).origin, deployment);
+    assert.equal(hasSameOrigin(request(stable, stable)), true);
+    assert.equal(hasSameOrigin(request(stale, stale)), false);
+    assert.equal(hasSameOrigin(request(stable, deployment)), false);
+    assert.equal(hasSameOrigin(request(deployment, stable)), false);
+    assert.equal(hasSameOrigin(request("https://attacker.example", "https://attacker.example")), false);
+    assert.equal(hasSameOrigin(request("http://localhost:3000", stable)), true);
+    for (const invalid of ["https://review.example.test", "review.example.test/path", "*.example.test", "production.vercel.app", "new-deployment.vercel.app"]) {
+      process.env.YINSTATOP_PREVIEW_HOSTNAME = invalid;
+      assert.equal(configuredApplicationOrigin()?.origin, deployment);
+      assert.equal(hasSameOrigin(request(stable, stable)), false);
+    }
+    process.env.VERCEL_ENV = "production";
+    process.env.APP_URL = production;
+    assert.equal(configuredApplicationOrigin()?.origin, production);
+  });
+});

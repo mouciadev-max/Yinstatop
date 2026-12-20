@@ -11,7 +11,7 @@ export async function GET() {
   if (user.role !== "CREATOR") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { configured, configurationIssues, stablePreviewOrigin, stablePreviewCallback } = instagramConfig();
   const databaseVerified = await verifyInstagramPreviewDatabase();
-  const deployment = { commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null, stablePreviewOrigin, stablePreviewCallback, databaseVerified };
+  const deployment = { commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null, stablePreviewOrigin, stablePreviewCallback, databaseVerified, previewHostnameSource: process.env.VERCEL_ENV === "preview" ? process.env.YINSTATOP_PREVIEW_HOSTNAME?.trim() ? "explicit" : "generated" : null };
   if (!databaseVerified) return NextResponse.json({ error: PREVIEW_DATABASE_ERROR, configured: false, configurationIssues, deployment }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
 
   const creator = await prisma.creatorProfile.findUnique({
