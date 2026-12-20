@@ -6,7 +6,7 @@ import ManualInstagramProfileForm from "@/components/dashboard/ManualInstagramPr
 import InstagramOAuthLink from "@/components/instagram/InstagramOAuthLink";
 import { safeCreatorOnboardingDestination } from "@/lib/instagram/onboarding";
 
-type Status = { configured: boolean; account: { status: string } | null; manualProfile?: { username: string; followers: number | null } | null };
+type Status = { configured: boolean; account: { status: string } | null; manualProfile?: { username: string; followers: number | null } | null; deployment?: { stablePreviewOrigin: string | null } };
 
 export default function CreatorInstagramOnboarding({ nextPath }: { nextPath: string | null }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -15,7 +15,7 @@ export default function CreatorInstagramOnboarding({ nextPath }: { nextPath: str
 
   useEffect(() => {
     let active = true;
-    fetch("/api/instagram/status", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((data) => { if (active) setStatus(data); }).catch(() => { if (active) setStatus(null); });
+    fetch("/api/instagram/status", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((data: Status | null) => { if (active) setStatus(data && data.deployment?.stablePreviewOrigin && window.location.origin !== data.deployment.stablePreviewOrigin ? { ...data, configured: false } : data); }).catch(() => { if (active) setStatus(null); });
     return () => { active = false; };
   }, []);
 

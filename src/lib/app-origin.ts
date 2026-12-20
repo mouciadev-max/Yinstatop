@@ -9,6 +9,12 @@ function vercelPreviewOrigins(env: AppOriginEnvironment): URL[] {
   });
 }
 
+export function stablePreviewOrigin(env: AppOriginEnvironment = process.env): URL | null {
+  if (env.VERCEL !== "1" || env.VERCEL_ENV !== "preview") return null;
+  const hostname = env.VERCEL_BRANCH_URL;
+  return hostname && /^[a-z0-9][a-z0-9-]*\.vercel\.app$/i.test(hostname) ? new URL(`https://${hostname}`) : null;
+}
+
 /** Return the validated canonical application origin, or null when not configured. */
 export function configuredApplicationOrigin(env: AppOriginEnvironment = process.env): URL | null {
   const raw = env.APP_URL?.trim();

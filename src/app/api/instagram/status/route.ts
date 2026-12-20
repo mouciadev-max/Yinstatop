@@ -46,8 +46,9 @@ export async function GET() {
     verificationStatus: manualSubmission?.verificationStatus ?? "UNVERIFIED",
     source: "SELF_REPORTED" as const,
   } : null;
-  const { configured, configurationIssues } = instagramConfig();
-  if (!account) return NextResponse.json({ configured, configurationIssues, account: null, manualProfile });
+  const { configured, configurationIssues, stablePreviewOrigin, stablePreviewCallback } = instagramConfig();
+  const deployment = { commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null, stablePreviewOrigin, stablePreviewCallback, databaseVerified: true };
+  if (!account) return NextResponse.json({ configured, configurationIssues, deployment, account: null, manualProfile }, { headers: { "Cache-Control": "private, no-store" } });
 
   const status = effectiveInstagramStatus(account.status, account.tokenExpiresAt);
   if (status !== account.status) {
@@ -83,6 +84,7 @@ export async function GET() {
   return NextResponse.json({
     configured,
     configurationIssues,
+    deployment,
     account: {
       ...accountView,
       status,

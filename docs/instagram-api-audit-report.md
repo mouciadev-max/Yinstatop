@@ -1,5 +1,11 @@
 # Instagram API integration audit
 
+## 20 December 2026 — stable Preview callback
+
+The reported individual deployment is `https://yinstatop-fvsskp4mb-mouciadev-maxs-projects.vercel.app`. An external unauthenticated request returned HTTP 302. No authenticated Vercel CLI or browser-debugging session was available. The isolated Neon beta identity was independently confirmed, with seven Creator sessions and zero Instagram connections, OAuth states, pending selections, snapshots or sync logs. A completed live authorization has therefore not been verified. The previously configured callback belonged to a different deployment, which is sufficient to fail callback-origin validation when that domain is neither the current trusted alias nor the current deployment. The effective hosted status response and deployed commit still require the authenticated check.
+
+Preview Instagram authorization now requires the platform-provided `VERCEL_BRANCH_URL`. Set `APP_URL` to `https://` followed by that exact hostname and set `INSTAGRAM_REDIRECT_URI` to the same origin followed by `/api/auth/instagram/callback`. Register that exact callback in Meta Unified Login. The individual deployment hostname is intentionally ineligible for OAuth initiation through the Settings or onboarding button. The authenticated Instagram status response and Settings diagnostic panel display the stable origin, exact callback, and Vercel commit SHA when the database identity guard passes. The stable origin link lets Creators establish a host-specific session before authorization. No forwarded host or arbitrary URL is trusted, and the existing state and database checks remain in place.
+
 18 December 2026
 
 ## Environment and scope

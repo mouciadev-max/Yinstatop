@@ -288,7 +288,13 @@ test("Meta OAuth configuration uses the exact trusted Vercel Preview callback", 
   try {
     Object.assign(process.env, { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch-preview.vercel.app", VERCEL_URL: "deployment-preview.vercel.app" });
     process.env.INSTAGRAM_REDIRECT_URI = "https://branch-preview.vercel.app/api/auth/instagram/callback";
+    process.env.APP_URL = "https://branch-preview.vercel.app";
     assert.equal(instagramConfig().configured, true);
+    process.env.VERCEL_URL = "new-deployment-preview.vercel.app";
+    assert.equal(instagramConfig().configured, true);
+    process.env.APP_URL = "https://new-deployment-preview.vercel.app";
+    assert.equal(instagramConfig().configured, false);
+    process.env.APP_URL = "https://branch-preview.vercel.app";
     process.env.INSTAGRAM_REDIRECT_URI += "?unexpected=true";
     assert.equal(instagramConfig().configured, false);
     process.env.INSTAGRAM_REDIRECT_URI = "https://evil.example/api/auth/instagram/callback";

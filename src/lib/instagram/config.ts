@@ -1,4 +1,4 @@
-import { configuredApplicationOrigin } from "../app-origin";
+import { configuredApplicationOrigin, stablePreviewOrigin } from "../app-origin";
 
 export const INSTAGRAM_LOGIN_SCOPES = ["instagram_business_basic", "instagram_business_manage_insights"] as const;
 export const META_UNIFIED_REQUIRED_SCOPES = ["instagram_basic", "instagram_manage_insights"] as const;
@@ -45,7 +45,13 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
   } catch { validRedirect = false; }
   const validAppId = Boolean(appId && /^\d+$/.test(appId));
   const validVersion = Boolean(normalizedVersion && /^\d+\.\d+$/.test(normalizedVersion));
+  const branchOrigin = stablePreviewOrigin();
+  const preview = process.env.VERCEL === "1" && process.env.VERCEL_ENV === "preview";
+  const stableCallback = branchOrigin ? new URL("/api/auth/instagram/callback", branchOrigin).href : null;
   const configurationIssues = [
+    ...(preview && !branchOrigin ? ["VERCEL_BRANCH_URL is unavailable. Enable Vercel system environment variables for this Git branch deployment."] : []),
+    ...(branchOrigin && appUrl?.replace(/\/$/, "") !== branchOrigin.origin ? ["APP_URL must match the stable Preview branch origin."] : []),
+    ...(stableCallback && redirectUri !== stableCallback ? ["INSTAGRAM_REDIRECT_URI must match the stable Preview callback registered in Meta."] : []),
     ...(process.env.YINSTATOP_LOCAL_ONLY === "1" ? ["OAuth is disabled in local-only mode."] : []),
     ...(!providerValid ? ["INSTAGRAM_AUTH_PROVIDER is invalid."] : []),
     ...(!validAppId ? [unified ? "META_APP_ID is missing or invalid." : "INSTAGRAM_APP_ID is missing or invalid."] : []),
@@ -67,5 +73,7 @@ export function instagramConfig(provider?: InstagramAuthProvider) {
     tokenType: unified ? "BUSINESS_INTEGRATION_SYSTEM_USER" as const : "INSTAGRAM_USER" as const,
     configured,
     configurationIssues,
+    stablePreviewOrigin: branchOrigin?.origin ?? null,
+    stablePreviewCallback: stableCallback,
   };
 }

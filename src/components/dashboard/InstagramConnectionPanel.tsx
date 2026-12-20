@@ -40,6 +40,7 @@ export default function InstagramConnectionPanel() {
   const [manualProfile, setManualProfile] = useState<ManualProfile>(null);
   const [configured, setConfigured] = useState(false);
   const [configurationIssues, setConfigurationIssues] = useState<string[]>([]);
+  const [deployment, setDeployment] = useState<{ commit: string | null; stablePreviewOrigin: string | null; stablePreviewCallback: string | null } | null>(null);
   const [statusLoaded, setStatusLoaded] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -56,8 +57,14 @@ export default function InstagramConnectionPanel() {
       const data = await response.json();
       setAccount(data.account ?? null);
       setManualProfile(data.manualProfile ?? null);
-      setConfigured(Boolean(data.configured));
-      setConfigurationIssues(Array.isArray(data.configurationIssues) ? data.configurationIssues : []);
+      const stableOrigin = data.deployment?.stablePreviewOrigin;
+      const onStableOrigin = !stableOrigin || window.location.origin === stableOrigin;
+      setConfigured(Boolean(data.configured) && onStableOrigin);
+      setConfigurationIssues([
+        ...(Array.isArray(data.configurationIssues) ? data.configurationIssues : []),
+        ...(!onStableOrigin ? ["Open the stable Preview and sign in there before connecting Instagram."] : []),
+      ]);
+      setDeployment(data.deployment ?? null);
       setStatusLoaded(true);
     } catch (error) {
       setAccount(null);
@@ -305,6 +312,7 @@ export default function InstagramConnectionPanel() {
       )}
 
       {statusLoaded && !configured && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status"><p className="font-semibold">Instagram connection unavailable</p><p>Contact the deployment administrator to enable Instagram authorization.</p>{configurationIssues.length > 0 && <ul className="mt-2 list-disc pl-5">{configurationIssues.map(issue => <li key={issue}>{issue}</li>)}</ul>}</div>}
+      {deployment?.stablePreviewOrigin && <details className="mt-3 text-xs text-[var(--color-muted)]"><summary className="cursor-pointer font-semibold">Preview connection configuration</summary><p className="mt-2 break-all">Stable origin: {deployment.stablePreviewOrigin}</p><p className="break-all">Meta callback: {deployment.stablePreviewCallback}</p><p className="break-all">Deployed commit: {deployment.commit ?? "Unavailable"}</p><a className="mt-2 inline-block font-semibold underline" href={`${deployment.stablePreviewOrigin}/dashboard/creator/settings`}>Open Creator Settings on the stable Preview</a></details>}
       {message && <p role="status" className="mt-3 text-sm text-[var(--color-muted)]">{message}</p>}
     </section>
   );
